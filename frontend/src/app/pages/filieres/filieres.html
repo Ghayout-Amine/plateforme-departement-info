@@ -1,35 +1,49 @@
-<section class="page">
-  <h2>Nos filières</h2>
-  <p class="intro">Consultez les formations du département, sans avoir besoin de vous connecter.</p>
+<section class="filieres-page">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">OFFRE DE FORMATION · UMP FSO</span>
+      <h1>Nos filières informatiques</h1>
+      <p>Découvrez les parcours académiques proposés par le département, accessibles sans connexion.</p>
+    </div>
+  </div>
 
   @if (loading()) {
-    <p>Chargement des filières…</p>
+    <div class="state-card">Chargement des filières…</div>
   } @else {
     @if (demo()) {
-      <p class="note">Données de démonstration : la liste en ligne n’est pas disponible pour le moment.</p>
+      <p class="notice-banner">
+        Données de démonstration affichées : le serveur de filières en ligne n’a pas encore répondu.
+      </p>
     }
 
-    <div class="filtres">
+    <div class="filtres" role="group" aria-label="Filtrer par niveau">
       @for (n of niveaux(); track n) {
-        <button type="button" [class.actif]="n === niveauChoisi()" (click)="choisir(n)">{{ n }}</button>
+        <button type="button" [class.actif]="n === niveauChoisi()" (click)="choisir(n)">
+          {{ n === 'TOUS' ? 'Toutes les formations' : n }}
+        </button>
       }
     </div>
 
     <div class="grille">
       @for (f of filieresAffichees(); track f.id) {
         <article class="carte">
-          <span class="badge">{{ f.niveau }}</span>
+          <div class="carte-top">
+            <span class="badge">{{ f.niveau }}</span>
+            <span class="code">{{ f.code }}</span>
+          </div>
           <h3>{{ f.nom }}</h3>
-          <p class="code">{{ f.code }}</p>
           @if (f.description) {
-            <p>{{ f.description }}</p>
+            <p class="desc">{{ f.description }}</p>
           }
           @if (f.responsableNomComplet) {
-            <p class="resp">Responsable : {{ f.responsableNomComplet }}</p>
+            <div class="resp">
+              <span class="resp-label">Responsable</span>
+              <strong>{{ f.responsableNomComplet }}</strong>
+            </div>
           }
         </article>
       } @empty {
-        <p>Aucune filière à afficher.</p>
+        <div class="state-card">Aucune filière à afficher pour ce filtre.</div>
       }
     </div>
   }

@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GroupeService } from '../../../services/groupe.service';
+import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { Groupe } from '../../../models/groupe.model';
 import { Filiere } from '../../../models/filiere.model';
 
@@ -15,6 +16,7 @@ import { Filiere } from '../../../models/filiere.model';
 })
 export class GroupeList implements OnInit {
   private readonly groupeService = inject(GroupeService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly groupes = signal<Groupe[]>([]);
   readonly filieres = signal<Filiere[]>([]);
@@ -74,15 +76,22 @@ export class GroupeList implements OnInit {
     });
   }
 
-  deleteGroupe(groupe: Groupe): void {
-    const confirmed = window.confirm(`Voulez-vous vraiment supprimer le groupe « ${groupe.name} » (${groupe.filiereCode}) ?`);
+  async deleteGroupe(groupe: Groupe): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer le groupe',
+      message: `Voulez-vous vraiment supprimer le groupe « ${groupe.name} » (${groupe.filiereCode}) ?`,
+      confirmText: 'Supprimer'
+    });
     if (!confirmed) return;
 
     this.groupeService.delete(groupe.id).subscribe({
-      next: () => this.groupes.update(list => list.filter(item => item.id !== groupe.id)),
+      next: () => {
+        this.groupes.update(list => list.filter(item => item.id !== groupe.id));
+        this.ui.success('Groupe supprimé.');
+      },
       error: err => {
         console.error('Erreur de suppression:', err);
-        window.alert(
+        this.ui.error(
           err.status === 403
             ? 'Seuls l’administrateur et le chef de département peuvent supprimer un groupe.'
             : 'La suppression a échoué.'

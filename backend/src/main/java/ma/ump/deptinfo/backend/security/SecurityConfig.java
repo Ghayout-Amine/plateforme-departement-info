@@ -52,6 +52,7 @@ public class SecurityConfig {
                     "/swagger-ui.html"
                 ).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/teachers/*/photo", "/api/users/*/photo").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/filieres", "/api/filieres/*").permitAll()
                 // PGDI2026-88 / 89 : annonces et veille consultables sans connexion
                 .requestMatchers(HttpMethod.GET, "/api/actualites/**").permitAll()
                 .requestMatchers("/api/users/profile", "/api/users/profile/photo", "/api/users/change-password").authenticated()

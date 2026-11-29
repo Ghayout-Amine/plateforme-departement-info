@@ -1,0 +1,193 @@
+.pgdi-toast-stack {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 380px;
+}
+
+.pgdi-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f2;
+  border-left: 4px solid #2455d6;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #14264b;
+  font-size: 13px;
+  font-weight: 550;
+  box-shadow: 0 12px 30px rgba(15, 35, 80, 0.14);
+  animation: pgdiToastIn 0.2s ease-out;
+}
+
+.pgdi-toast.success {
+  border-left-color: #059669;
+}
+
+.pgdi-toast.error {
+  border-left-color: #dc2626;
+}
+
+.toast-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #2455d6;
+}
+
+.pgdi-toast.success .toast-dot {
+  background: #059669;
+}
+
+.pgdi-toast.error .toast-dot {
+  background: #dc2626;
+}
+
+.toast-msg {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.toast-close {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5d6b82;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toast-close:hover {
+  background: #f1f5f9;
+  color: #14264b;
+}
+
+.pgdi-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 35, 80, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.pgdi-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border: 1px solid #e2e8f2;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(15, 35, 80, 0.25);
+  animation: pgdiModalIn 0.18s ease-out;
+}
+
+.modal-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #eaf1ff;
+  color: #2455d6;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.modal-icon.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.pgdi-modal h3 {
+  margin: 0 0 8px;
+  color: #14264b;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.pgdi-modal p {
+  margin: 0 0 22px;
+  color: #5d6b82;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-cancel,
+.btn-confirm {
+  padding: 10px 18px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-cancel {
+  border: 1px solid #d5deec;
+  background: #ffffff;
+  color: #3d4a5f;
+}
+
+.btn-cancel:hover {
+  background: #f4f7fb;
+}
+
+.btn-confirm {
+  border: 0;
+  background: #2455d6;
+  color: #ffffff;
+}
+
+.btn-confirm:hover {
+  background: #1a41ad;
+}
+
+.btn-confirm.danger {
+  background: #dc2626;
+}
+
+.btn-confirm.danger:hover {
+  background: #b91c1c;
+}
+
+@keyframes pgdiToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pgdiModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SalleService } from '../../../services/salle.service';
+import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { ROOM_TYPE_LABELS, ROOM_TYPES, RoomType, Salle } from '../../../models/salle.model';
 
 // PGDI2026-44 (US21) : liste des salles avec recherche, filtre par type et suppression
@@ -14,6 +15,7 @@ import { ROOM_TYPE_LABELS, ROOM_TYPES, RoomType, Salle } from '../../../models/s
 })
 export class SalleList implements OnInit {
   private readonly salleService = inject(SalleService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly roomTypes = ROOM_TYPES;
   readonly typeLabels = ROOM_TYPE_LABELS;
@@ -70,15 +72,22 @@ export class SalleList implements OnInit {
     });
   }
 
-  deleteSalle(salle: Salle): void {
-    const confirmed = window.confirm(`Voulez-vous vraiment supprimer la salle ${salle.code} (${salle.name}) ?`);
+  async deleteSalle(salle: Salle): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer la salle',
+      message: `Voulez-vous vraiment supprimer la salle ${salle.code} (${salle.name}) ?`,
+      confirmText: 'Supprimer'
+    });
     if (!confirmed) return;
 
     this.salleService.delete(salle.id).subscribe({
-      next: () => this.salles.update(list => list.filter(item => item.id !== salle.id)),
+      next: () => {
+        this.salles.update(list => list.filter(item => item.id !== salle.id));
+        this.ui.success('Salle supprimée.');
+      },
       error: err => {
         console.error('Erreur de suppression:', err);
-        window.alert(
+        this.ui.error(
           err.status === 403
             ? 'Seuls l’administrateur et le chef de département peuvent supprimer une salle.'
             : err.status === 409

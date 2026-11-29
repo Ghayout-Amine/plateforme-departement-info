@@ -4,6 +4,7 @@ import { forkJoin } from 'rxjs';
 import { EnrollmentService } from '../../../services/enrollment.service';
 import { GroupeService } from '../../../services/groupe.service';
 import { StudentService } from '../../../services/student.service';
+import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import {
   AcademicYear,
   Enrollment,
@@ -28,6 +29,7 @@ export class EnrollmentList implements OnInit {
   private readonly enrollmentService = inject(EnrollmentService);
   private readonly groupeService = inject(GroupeService);
   private readonly studentService = inject(StudentService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly statusLabels = ENROLLMENT_STATUS_LABELS;
   readonly statuses = Object.keys(ENROLLMENT_STATUS_LABELS) as EnrollmentStatus[];
@@ -225,17 +227,22 @@ export class EnrollmentList implements OnInit {
     });
   }
 
-  deleteEnrollment(enrollment: Enrollment): void {
-    const confirmed = window.confirm(
-      `Supprimer l’inscription de ${enrollment.studentFirstName} ${enrollment.studentLastName} pour ${enrollment.academicYearLabel} ?`
-    );
+  async deleteEnrollment(enrollment: Enrollment): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer l’inscription',
+      message: `Supprimer l’inscription de ${enrollment.studentFirstName} ${enrollment.studentLastName} pour ${enrollment.academicYearLabel} ?`,
+      confirmText: 'Supprimer'
+    });
     if (!confirmed) return;
 
     this.enrollmentService.delete(enrollment.id).subscribe({
-      next: () => this.enrollments.update(list => list.filter(e => e.id !== enrollment.id)),
+      next: () => {
+        this.enrollments.update(list => list.filter(e => e.id !== enrollment.id));
+        this.ui.success('Inscription supprimée.');
+      },
       error: err => {
         console.error('Erreur de suppression:', err);
-        window.alert(this.httpMessage(err, 'La suppression a échoué.'));
+        this.ui.error(this.httpMessage(err, 'La suppression a échoué.'));
       }
     });
   }

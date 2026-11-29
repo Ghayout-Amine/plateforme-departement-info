@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { UserRole } from '../../models/auth.model';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -14,14 +15,20 @@ export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly error = signal('');
   readonly loading = signal(false);
+  readonly showPassword = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
+
+  togglePassword(): void {
+    this.showPassword.update(v => !v);
+  }
 
   submit(): void {
     if (this.form.invalid) {
@@ -33,6 +40,7 @@ export class Login {
     this.auth.login(this.form.getRawValue()).subscribe({
       next: (res) => {
         this.loading.set(false);
+        this.ui.success(`Bienvenue, ${res.firstName} ${res.lastName}`);
         this.redirectUser(res.role);
       },
       error: (err) => {
@@ -47,7 +55,6 @@ export class Login {
   }
 
   private redirectUser(role?: UserRole): void {
-    // Redirection selon le rôle (extensible quand les modules auront leurs pages dédiées)
     switch (role) {
       case 'ADMIN':
       case 'CHEF_DEPARTEMENT':

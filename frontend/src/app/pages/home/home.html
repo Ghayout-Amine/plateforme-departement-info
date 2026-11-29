@@ -1,41 +1,91 @@
 <section class="hero">
-  <h2>Département Informatique</h2>
-  <p class="slogan">Former les ingénieurs et les chercheurs de demain.</p>
-  <p class="vision">
-    Notre vision : une formation d’excellence en informatique, ouverte sur la recherche et
-    sur les besoins du monde professionnel. Cette plateforme centralise la gestion des filières,
-    des modules, des enseignants et des étudiants du département.
-  </p>
-  <div class="actions">
-    <a class="btn btn-primary" routerLink="/filieres">Découvrir les filières</a>
-    <a class="btn btn-secondary" routerLink="/contact">Nous contacter</a>
+  <div class="hero-inner">
+    <span class="hero-pill">FACULTÉ DES SCIENCES D’OUJDA · UNIVERSITÉ MOHAMMED PREMIER</span>
+    <h2>Département Informatique</h2>
+    <p class="slogan">Former les ingénieurs et les chercheurs de demain.</p>
+    <p class="vision">
+      Notre vision : une formation d’excellence en informatique, ouverte sur la recherche et
+      sur les besoins du monde professionnel. Cette plateforme centralise la gestion des filières,
+      des modules, des enseignants, des examens, des stages PFE et des étudiants du département.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" routerLink="/filieres">Découvrir les filières</a>
+      <a class="btn btn-glass" routerLink="/actualites">Actualités &amp; Veille</a>
+      <a class="btn btn-secondary" routerLink="/contact">Nous contacter</a>
+    </div>
   </div>
 </section>
 
 <section class="bloc">
-  <h3>Le département en chiffres</h3>
+  <div class="bloc-head">
+    <div>
+      <span class="eyebrow">VUE D’ENSEMBLE</span>
+      <h3>Le département en chiffres</h3>
+    </div>
+  </div>
   <div class="chiffres">
     <div class="chiffre">
+      <span class="chiffre-tag blue">Étudiants</span>
       <span class="valeur">{{ stats()?.totalEtudiants ?? (statsError() ? '—' : '…') }}</span>
-      <span class="libelle">Étudiants</span>
+      <span class="libelle">Inscrits au département</span>
     </div>
     <div class="chiffre">
+      <span class="chiffre-tag teal">Enseignants</span>
       <span class="valeur">{{ stats()?.totalEnseignants ?? (statsError() ? '—' : '…') }}</span>
-      <span class="libelle">Enseignants</span>
+      <span class="libelle">Corps professoral actif</span>
     </div>
     <div class="chiffre">
+      <span class="chiffre-tag indigo">Filières</span>
       <span class="valeur">{{ stats()?.totalFilieres ?? (statsError() ? '—' : '…') }}</span>
-      <span class="libelle">Filières</span>
+      <span class="libelle">Parcours accrédités</span>
     </div>
     <div class="chiffre">
+      <span class="chiffre-tag violet">Modules</span>
       <span class="valeur">{{ stats()?.totalModules ?? (statsError() ? '—' : '…') }}</span>
-      <span class="libelle">Modules</span>
+      <span class="libelle">Unités d’enseignement</span>
     </div>
   </div>
 </section>
 
 <section class="bloc">
-  <h3>Actualités</h3>
+  <div class="bloc-head">
+    <div>
+      <span class="eyebrow">SERVICES NUMÉRIQUES</span>
+      <h3>Une plateforme unifiée</h3>
+    </div>
+  </div>
+  <div class="services-grid">
+    <a class="service-card" routerLink="/filieres">
+      <span class="service-step">01</span>
+      <h4>Formations &amp; Filières</h4>
+      <p>Parcours Licence et Master en Génie Logiciel, IA et Systèmes d’Information.</p>
+    </a>
+    <a class="service-card" routerLink="/login">
+      <span class="service-step">02</span>
+      <h4>Notes, Absences &amp; Emplois du temps</h4>
+      <p>Consultation du planning imprimable, calendrier des examens et relevés PDF.</p>
+    </a>
+    <a class="service-card" routerLink="/login">
+      <span class="service-step">03</span>
+      <h4>Stages, PFE &amp; Carrière</h4>
+      <p>Déclaration de stage, suivi d’encadrement PFE et offres IT externes actualisées.</p>
+    </a>
+    <a class="service-card" routerLink="/actualites">
+      <span class="service-step">04</span>
+      <h4>Annonces &amp; Veille Scientifique</h4>
+      <p>Communiqués officiels et veille informatique filtrée (arXiv, Cybersécurité, Dev.to).</p>
+    </a>
+  </div>
+</section>
+
+<section class="bloc">
+  <div class="bloc-head row">
+    <div>
+      <span class="eyebrow">LA VIE DU DÉPARTEMENT</span>
+      <h3>Actualités</h3>
+    </div>
+    <a routerLink="/actualites" class="more-link">Toutes les annonces &amp; veille ↗</a>
+  </div>
   <div class="actualites">
     @for (a of actualites; track a.titre) {
       <article class="actu">
