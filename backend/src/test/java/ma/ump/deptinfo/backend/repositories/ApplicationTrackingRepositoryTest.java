@@ -64,9 +64,14 @@ class ApplicationTrackingRepositoryTest {
     @Test
     @DisplayName("une offre est unique par étudiant, mais deux étudiants peuvent suivre la même")
     void uniquePerStudent() {
+        // setUp : omar et nora suivent déjà tous les deux https://x/1 (autorisé entre étudiants différents)
+        assertTrue(repository.findByStudentIdAndOfferUrl(omar.getId(), "https://x/1").isPresent());
         assertTrue(repository.findByStudentIdAndOfferUrl(nora.getId(), "https://x/1").isPresent());
-        tracking(omar, "https://x/1", ApplicationStatus.TO_REVIEW, null);
-        assertThrows(RuntimeException.class, () -> entityManager.flush(), "doublon pour le même étudiant");
+        // avec un id IDENTITY, l'INSERT part dès persist() : le doublon doit donc être testé autour de persist + flush
+        assertThrows(RuntimeException.class, () -> {
+            tracking(omar, "https://x/1", ApplicationStatus.TO_REVIEW, null);
+            entityManager.flush();
+        }, "doublon pour le même étudiant");
     }
 
     @Test
