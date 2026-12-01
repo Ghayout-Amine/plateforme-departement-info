@@ -1,0 +1,190 @@
+<section class="dash-page">
+  <header class="dash-hero">
+    <div>
+      <span class="eyebrow">{{ roleBadge() }} · {{ todayLabel }}</span>
+      @if (auth.currentUser(); as user) {
+        <h1>Bonjour, {{ user.firstName }} {{ user.lastName }}</h1>
+        <p>Voici l’activité récente et vos indicateurs clés du Département Informatique.</p>
+      } @else {
+        <h1>Tableau de bord</h1>
+        <p>Vue synthétique de la plateforme PGDI 2026.</p>
+      }
+    </div>
+
+    <div class="quick-actions">
+      @for (act of quickActions(); track act.route) {
+        <a [routerLink]="act.route" class="qa-btn" [class.primary]="act.primary">{{ act.label }}</a>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-grid">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  } @else {
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      @for (kpi of kpis(); track kpi.label) {
+        <a [routerLink]="kpi.route" class="kpi-card" [class]="'kpi-card ' + kpi.tone">
+          <span class="kpi-label">{{ kpi.label }}</span>
+          <strong class="kpi-value">{{ kpi.value }}</strong>
+          <span class="kpi-sub">{{ kpi.sub }}</span>
+        </a>
+      }
+    </div>
+
+    <!-- Graphiques analytiques -->
+    <div class="charts-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>{{ donutTitle() }}</h2>
+        </div>
+        @if (donutSegments().length === 0) {
+          <p class="empty-msg">Aucune donnée analytique disponible pour le moment.</p>
+        } @else {
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 136 136" aria-hidden="true">
+              <circle class="donut-track" cx="68" cy="68" r="52"></circle>
+              @for (seg of donutSegments(); track seg.label) {
+                <circle
+                  class="donut-seg"
+                  cx="68"
+                  cy="68"
+                  r="52"
+                  [attr.stroke]="seg.color"
+                  [attr.stroke-dasharray]="seg.dashArray"
+                  [attr.stroke-dashoffset]="seg.dashOffset">
+                </circle>
+              }
+            </svg>
+            <div class="donut-center">
+              <strong>{{ donutCenterLabel().count }}</strong>
+              <span>{{ donutCenterLabel().text }}</span>
+            </div>
+          </div>
+
+          <ul class="legend-list">
+            @for (seg of donutSegments(); track seg.label) {
+              <li>
+                <span class="legend-dot" [style.background]="seg.color"></span>
+                <span class="legend-name">{{ seg.label }}</span>
+                <strong class="legend-val">{{ seg.count }} ({{ seg.pct }} %)</strong>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>{{ barTitle() }}</h2>
+        </div>
+        @if (barMetrics().length === 0) {
+          <p class="empty-msg">Aucune statistique chiffrée disponible pour le moment.</p>
+        } @else {
+          <div class="bars-list">
+            @for (bar of barMetrics(); track bar.label) {
+              <div class="bar-item">
+                <div class="bar-meta">
+                  <span class="bar-label">{{ bar.label }}</span>
+                  <strong>{{ bar.valueText }}</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </article>
+    </div>
+
+    <!-- Listes opérationnelles -->
+    <div class="lists-grid">
+      @if (isManager()) {
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Stages &amp; PFE en attente d’action</h2>
+            <a routerLink="/stages/validation" class="panel-link">Tout gérer →</a>
+          </div>
+          @if (pendingInternships().length === 0) {
+            <p class="empty-msg">Aucune convention en attente de validation ou d’encadrant.</p>
+          } @else {
+            <ul class="item-list">
+              @for (st of pendingInternships(); track st.id) {
+                <li>
+                  <div class="item-main">
+                    <strong>{{ st.subject }}</strong>
+                    <span>{{ st.studentName }} · {{ st.companyName }}</span>
+                  </div>
+                  <span class="pill" [class.warn]="st.status === 'PENDING_VALIDATION'">
+                    {{ internshipStatusLabels[st.status] }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      } @else {
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Prochaines séances &amp; examens</h2>
+            <a routerLink="/emploi-du-temps" class="panel-link">Planning →</a>
+          </div>
+          @if (upcomingSessions().length === 0 && upcomingExams().length === 0) {
+            <p class="empty-msg">Aucune séance ni épreuve programmée pour les prochains jours.</p>
+          } @else {
+            <ul class="item-list">
+              @for (se of upcomingSessions(); track se.id) {
+                <li>
+                  <div class="item-main">
+                    <strong>{{ se.moduleCode }} · {{ se.moduleNom }}</strong>
+                    <span>{{ shortDate(se.sessionDate) }} · {{ hhmm(se.startTime) }}–{{ hhmm(se.endTime) }} · Salle {{ se.salleCode }}</span>
+                  </div>
+                  <span class="pill">{{ se.sessionType }}</span>
+                </li>
+              }
+              @for (ex of upcomingExams(); track ex.id) {
+                <li>
+                  <div class="item-main">
+                    <strong>{{ ex.title }}</strong>
+                    <span>{{ shortDate(ex.examDate) }} · {{ hhmm(ex.startTime) }} · {{ ex.moduleCode }}</span>
+                  </div>
+                  <span class="pill exam">{{ examTypeLabels[ex.examType] }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      }
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Dernières annonces du département</h2>
+          <a routerLink="/actualites" class="panel-link">Actualités &amp; Veille →</a>
+        </div>
+        @if (recentAnnouncements().length === 0) {
+          <p class="empty-msg">Aucune annonce publiée pour le moment.</p>
+        } @else {
+          <ul class="item-list">
+            @for (ann of recentAnnouncements(); track ann.id) {
+              <li>
+                <div class="item-main">
+                  <strong>{{ ann.title }}</strong>
+                  <span>{{ ann.publishedAt | date: 'dd/MM/yyyy' }}{{ ann.authorName ? ' · ' + ann.authorName : '' }}</span>
+                </div>
+                <span class="pill" [class.urgent]="ann.priority === 'URGENTE'" [class.pinned]="ann.pinned">
+                  {{ ann.pinned ? 'Épinglée' : priorityLabels[ann.priority] }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+    </div>
+  }
+</section>
