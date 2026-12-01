@@ -101,13 +101,13 @@
   flex-direction: column;
   gap: 6px;
   padding: 20px 22px;
-  border: 1px solid #e2e8f2;
-  border-left: 4px solid #2455d6;
+  border: 1px solid #dfe6f2;
+  border-top: 3px solid #1e3a8a;
   border-radius: 14px;
   background: #ffffff;
   text-decoration: none;
-  box-shadow: 0 4px 16px rgba(15, 35, 80, 0.04);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 2px 12px rgba(15, 35, 80, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .kpi-card:hover {
@@ -115,24 +115,25 @@
   box-shadow: 0 10px 24px rgba(15, 35, 80, 0.08);
 }
 
-.kpi-card.teal { border-left-color: #0d9488; }
-.kpi-card.amber { border-left-color: #f59e0b; }
-.kpi-card.violet { border-left-color: #7c3aed; }
-.kpi-card.green { border-left-color: #10b981; }
-.kpi-card.red { border-left-color: #dc2626; }
+.kpi-card.teal { border-top-color: #0f766e; }
+.kpi-card.amber { border-top-color: #b45309; }
+.kpi-card.violet { border-top-color: #334155; }
+.kpi-card.green { border-top-color: #0f766e; }
+.kpi-card.red { border-top-color: #be123c; }
 
 .kpi-label {
   color: #5d6b82;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .kpi-value {
-  color: #14264b;
-  font-size: 28px;
+  color: #0f2350;
+  font-size: 27px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
 
@@ -271,8 +272,9 @@
 }
 
 .legend-val {
-  color: #14264b;
+  color: #0f2350;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Bars */
@@ -291,7 +293,7 @@
 }
 
 .bar-label {
-  color: #3d4a5f;
+  color: #334155;
   font-weight: 550;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -299,14 +301,15 @@
 }
 
 .bar-meta strong {
-  color: #14264b;
+  color: #0f2350;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .bar-track {
-  height: 9px;
+  height: 8px;
   border-radius: 999px;
-  background: #eef2f8;
+  background: #edf1f7;
   overflow: hidden;
 }
 
@@ -364,31 +367,31 @@
 .pill {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #eaf1ff;
-  color: #2455d6;
+  background: #eff4ff;
+  color: #1e3a8a;
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .pill.warn {
-  background: #fef3c7;
-  color: #92400e;
+  background: #fef7ec;
+  color: #9a3412;
 }
 
 .pill.urgent {
-  background: #fee2e2;
+  background: #fef2f2;
   color: #991b1b;
 }
 
 .pill.pinned {
-  background: #2455d6;
+  background: #0f2350;
   color: #ffffff;
 }
 
 .pill.exam {
-  background: #f3e8ff;
-  color: #6b21a8;
+  background: #edf1f8;
+  color: #334155;
 }
 
 @keyframes pulseBg {

@@ -271,9 +271,16 @@ export class Dashboard implements OnInit {
   });
 
   readonly donutCenterLabel = computed(() => {
-    if (this.isManager()) return { count: this.internships().length, text: 'Stages' };
-    if (this.isTeacher()) return { count: this.sessions().filter(s => s.status === 'PLANNED').length, text: 'Séances' };
-    return { count: this.releve()?.modules.length ?? 0, text: 'Modules' };
+    if (this.isManager()) {
+      const count = this.internships().length;
+      return { count, text: count <= 1 ? 'Stage' : 'Stages' };
+    }
+    if (this.isTeacher()) {
+      const count = this.sessions().filter(s => s.status === 'PLANNED').length;
+      return { count, text: count <= 1 ? 'Séance' : 'Séances' };
+    }
+    const count = this.releve()?.modules.length ?? 0;
+    return { count, text: count <= 1 ? 'Module' : 'Modules' };
   });
 
   readonly donutSegments = computed<DonutSegment[]>(() => {
@@ -282,25 +289,25 @@ export class Dashboard implements OnInit {
     if (this.isManager()) {
       const list = this.internships();
       raw = [
-        { label: 'En attente', count: list.filter(i => i.status === 'PENDING_VALIDATION').length, color: '#f59e0b' },
-        { label: 'Validées', count: list.filter(i => i.status === 'VALIDATED').length, color: '#3b82f6' },
-        { label: 'En cours', count: list.filter(i => i.status === 'IN_PROGRESS').length, color: '#0ea5e9' },
-        { label: 'Terminés', count: list.filter(i => i.status === 'COMPLETED').length, color: '#10b981' },
-        { label: 'Refusées / Annulées', count: list.filter(i => i.status === 'REJECTED' || i.status === 'CANCELLED').length, color: '#ef4444' },
+        { label: 'En attente', count: list.filter(i => i.status === 'PENDING_VALIDATION').length, color: '#b45309' },
+        { label: 'Validées', count: list.filter(i => i.status === 'VALIDATED').length, color: '#3b66d4' },
+        { label: 'En cours', count: list.filter(i => i.status === 'IN_PROGRESS').length, color: '#1e3a8a' },
+        { label: 'Terminés', count: list.filter(i => i.status === 'COMPLETED').length, color: '#0f766e' },
+        { label: 'Refusées / Annulées', count: list.filter(i => i.status === 'REJECTED' || i.status === 'CANCELLED').length, color: '#be123c' },
       ];
     } else if (this.isTeacher()) {
       const planned = this.sessions().filter(s => s.status === 'PLANNED');
       raw = [
-        { label: 'Cours magistral (CM)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#2455d6' },
-        { label: 'Travaux dirigés (TD)', count: planned.filter(s => s.sessionType === 'TD').length, color: '#0d9488' },
-        { label: 'Travaux pratiques (TP)', count: planned.filter(s => s.sessionType === 'TP').length, color: '#7c3aed' },
+        { label: 'Cours magistral (CM)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#1e3a8a' },
+        { label: 'Travaux dirigés (TD)', count: planned.filter(s => s.sessionType === 'TD').length, color: '#0f766e' },
+        { label: 'Travaux pratiques (TP)', count: planned.filter(s => s.sessionType === 'TP').length, color: '#475569' },
       ];
     } else {
       const mods = this.releve()?.modules ?? [];
       raw = [
-        { label: 'Validés', count: mods.filter(m => m.status === 'VALIDE').length, color: '#10b981' },
-        { label: 'Par compensation', count: mods.filter(m => m.status === 'VALIDE_PAR_COMPENSATION').length, color: '#3b82f6' },
-        { label: 'Non validés', count: mods.filter(m => m.status === 'NON_VALIDE').length, color: '#ef4444' },
+        { label: 'Validés', count: mods.filter(m => m.status === 'VALIDE').length, color: '#0f766e' },
+        { label: 'Par compensation', count: mods.filter(m => m.status === 'VALIDE_PAR_COMPENSATION').length, color: '#3b66d4' },
+        { label: 'Non validés', count: mods.filter(m => m.status === 'NON_VALIDE').length, color: '#be123c' },
       ];
     }
 
@@ -346,7 +353,7 @@ export class Dashboard implements OnInit {
           label,
           valueText: `${count} étudiant${count > 1 ? 's' : ''}`,
           percent: Math.round((count / max) * 100),
-          color: '#2455d6',
+          color: '#1e3a8a',
         }));
       }
       const roomsRatio = this.totalRoomsCount() > 0
@@ -357,19 +364,19 @@ export class Dashboard implements OnInit {
           label: 'Salles actives',
           valueText: `${this.activeRoomsCount()} / ${this.totalRoomsCount()}`,
           percent: roomsRatio,
-          color: '#0d9488',
+          color: '#0f766e',
         },
         {
           label: 'Groupes constitués',
           valueText: String(this.groupsCount()),
           percent: this.groupsCount() > 0 ? 100 : 0,
-          color: '#2455d6',
+          color: '#1e3a8a',
         },
         {
           label: 'Examens programmés',
           valueText: String(this.examens().length),
           percent: this.examens().length > 0 ? Math.min(100, this.examens().length * 15) : 0,
-          color: '#7c3aed',
+          color: '#475569',
         },
       ];
     }
@@ -383,7 +390,7 @@ export class Dashboard implements OnInit {
           label: EXAM_TYPE_LABELS[type],
           valueText: String(count),
           percent: ex.length ? Math.round((count / total) * 100) : 0,
-          color: type === 'FINAL' ? '#2455d6' : type === 'RATTRAPAGE' ? '#f59e0b' : '#0d9488',
+          color: type === 'FINAL' ? '#1e3a8a' : type === 'RATTRAPAGE' ? '#b45309' : '#0f766e',
         };
       });
     }
@@ -393,7 +400,7 @@ export class Dashboard implements OnInit {
       label: `${m.code} · ${m.name}`,
       valueText: `${m.score.toFixed(2)}/20`,
       percent: Math.min(100, Math.round((m.score / 20) * 100)),
-      color: m.score >= 10 ? '#10b981' : m.score >= 8 ? '#f59e0b' : '#ef4444',
+      color: m.score >= 10 ? '#0f766e' : m.score >= 8 ? '#b45309' : '#be123c',
     }));
   });
 
