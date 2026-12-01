@@ -5,6 +5,7 @@ import { AuthService } from '../../../services/auth.service';
 import { ExamenService } from '../../../services/examen.service';
 import { GroupeService } from '../../../services/groupe.service';
 import { SalleService } from '../../../services/salle.service';
+import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { EXAM_TYPE_LABELS, Examen } from '../../../models/examen.model';
 import { Groupe } from '../../../models/groupe.model';
 import { Salle } from '../../../models/salle.model';
@@ -29,6 +30,7 @@ export class ExamenList implements OnInit {
   private readonly examenService = inject(ExamenService);
   private readonly groupeService = inject(GroupeService);
   private readonly salleService = inject(SalleService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly typeLabels = EXAM_TYPE_LABELS;
   readonly hhmm = hhmm;
@@ -102,11 +104,19 @@ export class ExamenList implements OnInit {
     });
   }
 
-  deleteExamen(examen: Examen): void {
-    if (!window.confirm(`Supprimer l’examen « ${examen.title} » du ${longDate(examen.examDate)} ?`)) return;
+  async deleteExamen(examen: Examen): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer l’examen',
+      message: `Supprimer l’examen « ${examen.title} » du ${longDate(examen.examDate)} ?`,
+      confirmText: 'Supprimer'
+    });
+    if (!confirmed) return;
     this.examenService.delete(examen.id).subscribe({
-      next: () => this.examens.update(list => list.filter(e => e.id !== examen.id)),
-      error: err => window.alert(err.error?.message ?? 'La suppression a échoué.')
+      next: () => {
+        this.examens.update(list => list.filter(e => e.id !== examen.id));
+        this.ui.success('Examen supprimé.');
+      },
+      error: err => this.ui.error(err.error?.message ?? 'La suppression a échoué.')
     });
   }
 }

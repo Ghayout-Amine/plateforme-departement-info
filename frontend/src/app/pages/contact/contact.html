@@ -1,41 +1,90 @@
-<section class="contact-card">
-  <h2>Nous contacter</h2>
-  <p class="intro">Une question sur nos formations ? Écrivez-nous.</p>
+<section class="contact-page">
+  <div class="page-heading">
+    <span class="eyebrow">SECRÉTARIAT &amp; ORIENTATION</span>
+    <h1>Nous contacter</h1>
+    <p>Une question sur nos formations, les stages PFE ou les inscriptions ? Écrivez directement au département.</p>
+  </div>
 
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <label for="nom">Nom</label>
-    <input id="nom" type="text" formControlName="nom" autocomplete="name" />
-    @if (form.controls.nom.touched && form.controls.nom.invalid) {
-      <span class="field-error">Entrez votre nom (2 caractères minimum).</span>
-    }
+  <div class="contact-grid">
+    <aside class="info-card">
+      <h3>Département Informatique</h3>
+      <p class="info-lead">
+        Faculté des Sciences d’Oujda — Université Mohammed Premier (UMP).
+      </p>
 
-    <label for="email">Email</label>
-    <input id="email" type="email" formControlName="email" autocomplete="email" />
-    @if (form.controls.email.touched && form.controls.email.invalid) {
-      <span class="field-error">Entrez une adresse email valide.</span>
-    }
+      <div class="info-list">
+        <div class="info-item">
+          <span class="info-label">Adresse</span>
+          <strong>BV Mohammed VI, BP 717 · 60000 Oujda</strong>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Horaires d’accueil</span>
+          <strong>Lundi au Vendredi · 08h30 – 16h30</strong>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Plateforme</span>
+          <strong>PGDI 2026 · Suivi académique &amp; PFE</strong>
+        </div>
+      </div>
 
-    <label for="sujet">Sujet</label>
-    <input id="sujet" type="text" formControlName="sujet" />
-    @if (form.controls.sujet.touched && form.controls.sujet.invalid) {
-      <span class="field-error">Indiquez un sujet (3 caractères minimum).</span>
-    }
+      <div class="info-links">
+        <a routerLink="/filieres" class="info-link">Consulter nos filières →</a>
+        <a routerLink="/actualites" class="info-link">Voir les annonces &amp; veille →</a>
+      </div>
+    </aside>
 
-    <label for="message">Message</label>
-    <textarea id="message" rows="6" formControlName="message"></textarea>
-    @if (form.controls.message.touched && form.controls.message.invalid) {
-      <span class="field-error">Le message doit contenir entre 10 et 1000 caractères.</span>
-    }
+    <div class="contact-card">
+      <h2>Envoyer un message</h2>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <label for="nom">Nom complet</label>
+            <input id="nom" type="text" formControlName="nom" placeholder="Ex. Salma Idrissi" autocomplete="name" />
+            @if (form.controls.nom.touched && form.controls.nom.invalid) {
+              <span class="field-error">Entrez votre nom (2 caractères minimum).</span>
+            }
+          </div>
 
-    <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Envoi…' : 'Envoyer' }}
-    </button>
+          <div class="field">
+            <label for="email">Adresse email</label>
+            <input id="email" type="email" formControlName="email" placeholder="nom@exemple.ma" autocomplete="email" />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <span class="field-error">Entrez une adresse email valide.</span>
+            }
+          </div>
+        </div>
 
-    @if (succes()) {
-      <p class="form-succes">Merci ! Votre message a bien été envoyé.</p>
-    }
-    @if (error()) {
-      <p class="form-error">{{ error() }}</p>
-    }
-  </form>
+        <div class="field">
+          <label for="sujet">Sujet</label>
+          <input id="sujet" type="text" formControlName="sujet" placeholder="Objet de votre demande" />
+          @if (form.controls.sujet.touched && form.controls.sujet.invalid) {
+            <span class="field-error">Indiquez un sujet (3 caractères minimum).</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="message">Message</label>
+          <textarea
+            id="message"
+            rows="5"
+            formControlName="message"
+            placeholder="Précisez votre question (10 à 1000 caractères)…"></textarea>
+          @if (form.controls.message.touched && form.controls.message.invalid) {
+            <span class="field-error">Le message doit contenir entre 10 et 1000 caractères.</span>
+          }
+        </div>
+
+        @if (succes()) {
+          <p class="form-succes">Merci ! Votre message a bien été transmis au département.</p>
+        }
+        @if (error()) {
+          <p class="form-error">{{ error() }}</p>
+        }
+
+        <button type="submit" class="submit-btn" [disabled]="loading()">
+          {{ loading() ? 'Envoi en cours…' : 'Envoyer le message' }}
+        </button>
+      </form>
+    </div>
+  </div>
 </section>

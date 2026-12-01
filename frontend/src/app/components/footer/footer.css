@@ -1,11 +1,83 @@
-.footer {
+.app-footer.compact {
+  margin-top: auto;
+  padding: 14px 24px;
+  border-top: 1px solid #e2e8f2;
+  background: #ffffff;
+  color: #5d6b82;
   text-align: center;
-  padding: 16px;
-  background-color: #1e3a8a;
-  color: white;
-  margin-top: 24px;
+  font-size: 12.5px;
 }
-.footer p {
+
+.app-footer.compact p {
   margin: 0;
-  font-size: 0.9rem;
+}
+
+.app-footer.rich {
+  margin-top: auto;
+  background: #0d1f49;
+  color: #d6e1f5;
+  padding: 40px 24px 20px;
+}
+
+.footer-grid {
+  max-width: 1280px;
+  margin: 0 auto 28px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 28px;
+}
+
+.footer-grid h4 {
+  margin: 0 0 10px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.footer-grid p {
+  margin: 0;
+  color: #9bb1db;
+  font-size: 13.5px;
+  line-height: 1.6;
+  max-width: 420px;
+}
+
+.footer-grid ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-grid a {
+  color: #b7c8eb;
+  text-decoration: none;
+  font-size: 13.5px;
+}
+
+.footer-grid a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-bottom {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: #88a2d4;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.footer-bottom p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
 }

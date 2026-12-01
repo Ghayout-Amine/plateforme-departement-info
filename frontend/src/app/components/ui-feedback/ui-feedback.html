@@ -1,0 +1,46 @@
+@if (ui.toasts().length > 0) {
+  <div class="pgdi-toast-stack" role="status" aria-live="polite">
+    @for (toast of ui.toasts(); track toast.id) {
+      <div class="pgdi-toast" [class]="'pgdi-toast ' + toast.kind">
+        <span class="toast-dot" aria-hidden="true"></span>
+        <span class="toast-msg">{{ toast.message }}</span>
+        <button
+          type="button"
+          class="toast-close"
+          (click)="ui.dismissToast(toast.id)"
+          aria-label="Fermer la notification">
+          ×
+        </button>
+      </div>
+    }
+  </div>
+}
+
+@if (ui.pendingConfirm(); as modal) {
+  <div
+    class="pgdi-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pgdi-confirm-title"
+    (click)="ui.resolveConfirm(false)">
+    <div class="pgdi-modal" (click)="$event.stopPropagation()">
+      <div class="modal-icon" [class.danger]="modal.danger" aria-hidden="true">
+        {{ modal.danger ? '!' : '?' }}
+      </div>
+      <h3 id="pgdi-confirm-title">{{ modal.title }}</h3>
+      <p>{{ modal.message }}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="ui.resolveConfirm(false)">
+          {{ modal.cancelText }}
+        </button>
+        <button
+          type="button"
+          class="btn-confirm"
+          [class.danger]="modal.danger"
+          (click)="ui.resolveConfirm(true)">
+          {{ modal.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

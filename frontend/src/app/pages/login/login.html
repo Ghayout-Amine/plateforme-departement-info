@@ -1,24 +1,74 @@
-<section class="login-card">
-  <h2>Connexion</h2>
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <label for="email">Email</label>
-    <input id="email" type="email" formControlName="email" autocomplete="username" />
-    @if (form.controls.email.touched && form.controls.email.invalid) {
-      <small class="field-error">Entrez un email valide.</small>
-    }
+<section class="login-wrapper">
+  <div class="login-shell">
+    <aside class="login-showcase">
+      <span class="showcase-badge">UMP · FSO OUJDA</span>
+      <h1>Portail PGDI 2026</h1>
+      <p class="showcase-desc">
+        Accédez à l’espace unifié du Département Informatique : gestion académique,
+        emplois du temps, notes, stages PFE et veille technologique.
+      </p>
+      <ul class="showcase-points">
+        <li>Consultation des notes, moyennes et relevés PDF</li>
+        <li>Suivi des absences, justificatifs et examens</li>
+        <li>Déclaration de stages PFE et offres IT en ligne</li>
+      </ul>
+    </aside>
 
-    <label for="password">Mot de passe</label>
-    <input id="password" type="password" formControlName="password" autocomplete="current-password" />
-    @if (form.controls.password.touched && form.controls.password.invalid) {
-      <small class="field-error">Mot de passe requis (6 caractères minimum).</small>
-    }
+    <div class="login-card">
+      <div class="card-head">
+        <span class="eyebrow">ESPACE CONNECTÉ</span>
+        <h2>Connexion</h2>
+        <p>Identifiez-vous avec votre compte universitaire PGDI.</p>
+      </div>
 
-    @if (error()) {
-      <p class="form-error" role="alert">{{ error() }}</p>
-    }
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="email">Adresse email</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="prenom.nom@pgdi.test"
+            autocomplete="username" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Entrez une adresse email valide.</small>
+          }
+        </div>
 
-    <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Connexion...' : 'Se connecter' }}
-    </button>
-  </form>
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <div class="password-wrap">
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="••••••••"
+              autocomplete="current-password" />
+            <button
+              type="button"
+              class="toggle-pw"
+              (click)="togglePassword()"
+              [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+              {{ showPassword() ? 'Masquer' : 'Afficher' }}
+            </button>
+          </div>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small class="field-error">Mot de passe requis (6 caractères minimum).</small>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="form-error" role="alert">{{ error() }}</p>
+        }
+
+        <button type="submit" class="submit-btn" [disabled]="loading()">
+          {{ loading() ? 'Connexion en cours…' : 'Se connecter' }}
+        </button>
+      </form>
+
+      <div class="card-footer">
+        <a routerLink="/" class="back-link">← Retour à l’accueil du portail</a>
+      </div>
+    </div>
+  </div>
 </section>

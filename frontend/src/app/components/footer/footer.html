@@ -1,3 +1,36 @@
-<footer class="footer">
-  <p>© 2026 PGDI - Plateforme de Gestion du Département Informatique</p>
-</footer>
+@if (auth.isLoggedIn()) {
+  <footer class="app-footer compact">
+    <p>© 2026 PGDI · Département Informatique — Faculté des Sciences d’Oujda (UMP)</p>
+  </footer>
+} @else {
+  <footer class="app-footer rich">
+    <div class="footer-grid">
+      <div>
+        <h4>PGDI 2026</h4>
+        <p>
+          Plateforme de Gestion du Département Informatique — Faculté des Sciences d’Oujda,
+          Université Mohammed Premier.
+        </p>
+      </div>
+      <div>
+        <h4>Portail</h4>
+        <ul>
+          <li><a routerLink="/">Accueil</a></li>
+          <li><a routerLink="/filieres">Filières &amp; Formations</a></li>
+          <li><a routerLink="/actualites">Actualités &amp; Veille Tech</a></li>
+          <li><a routerLink="/contact">Nous contacter</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Accès rapide</h4>
+        <ul>
+          <li><a routerLink="/login">Espace Étudiant / Enseignant</a></li>
+          <li><a routerLink="/login">Administration du Département</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 PGDI · Département Informatique — Tous droits réservés</p>
+    </div>
+  </footer>
+}

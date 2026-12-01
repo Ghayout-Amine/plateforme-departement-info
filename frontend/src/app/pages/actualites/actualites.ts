@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActualiteService } from '../../services/actualite.service';
 import { AuthService } from '../../services/auth.service';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 import {
   Announcement,
   AnnouncementPriority,
@@ -23,6 +24,7 @@ import {
 export class Actualites implements OnInit {
   private readonly actualiteService = inject(ActualiteService);
   private readonly auth = inject(AuthService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly priorityLabels = PRIORITY_LABELS;
   readonly priorities = Object.keys(PRIORITY_LABELS) as AnnouncementPriority[];
@@ -213,16 +215,27 @@ export class Actualites implements OnInit {
 
   togglePin(a: Announcement): void {
     this.actualiteService.togglePin(a.id).subscribe({
-      next: () => this.loadAnnouncements(),
-      error: err => window.alert(this.httpMessage(err, 'L’épinglage a échoué.'))
+      next: () => {
+        this.loadAnnouncements();
+        this.ui.success(a.pinned ? 'Annonce désépinglée.' : 'Annonce épinglée en tête.');
+      },
+      error: err => this.ui.error(this.httpMessage(err, 'L’épinglage a échoué.'))
     });
   }
 
-  remove(a: Announcement): void {
-    if (!window.confirm(`Supprimer l’annonce « ${a.title} » ?`)) return;
+  async remove(a: Announcement): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer l’annonce',
+      message: `Supprimer l’annonce « ${a.title} » ?`,
+      confirmText: 'Supprimer'
+    });
+    if (!confirmed) return;
     this.actualiteService.deleteAnnouncement(a.id).subscribe({
-      next: () => this.announcements.update(list => list.filter(x => x.id !== a.id)),
-      error: err => window.alert(this.httpMessage(err, 'La suppression a échoué.'))
+      next: () => {
+        this.announcements.update(list => list.filter(x => x.id !== a.id));
+        this.ui.success('Annonce supprimée.');
+      },
+      error: err => this.ui.error(this.httpMessage(err, 'La suppression a échoué.'))
     });
   }
 

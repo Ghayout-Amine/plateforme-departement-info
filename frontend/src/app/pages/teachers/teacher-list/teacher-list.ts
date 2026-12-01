@@ -2,6 +2,7 @@
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TeacherService } from '../../../services/teacher.service';
+import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { Teacher } from '../../../models/teacher.model';
 
 @Component({
@@ -13,6 +14,7 @@ import { Teacher } from '../../../models/teacher.model';
 })
 export class TeacherList implements OnInit {
   private readonly teacherService = inject(TeacherService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly teachers = signal<Teacher[]>([]);
   readonly loading = signal(true);
@@ -70,10 +72,12 @@ export class TeacherList implements OnInit {
     });
   }
 
-  deleteTeacher(teacher: Teacher): void {
-    const confirmed = window.confirm(
-      `Voulez-vous vraiment supprimer ${teacher.firstName} ${teacher.lastName} ?`
-    );
+  async deleteTeacher(teacher: Teacher): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer l’enseignant',
+      message: `Voulez-vous vraiment supprimer ${teacher.firstName} ${teacher.lastName} ?`,
+      confirmText: 'Supprimer'
+    });
 
     if (!confirmed) return;
 
@@ -82,10 +86,11 @@ export class TeacherList implements OnInit {
         this.teachers.update(list =>
           list.filter(item => item.id !== teacher.id)
         );
+        this.ui.success('Enseignant supprimé.');
       },
       error: err => {
         console.error('Erreur de suppression:', err);
-        window.alert('La suppression a échoué.');
+        this.ui.error('La suppression a échoué.');
       }
     });
   }

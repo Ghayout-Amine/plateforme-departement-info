@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { StudentService } from '../../../services/student.service';
+import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { Student } from '../../../models/student.model';
 
 @Component({
@@ -14,6 +15,7 @@ import { Student } from '../../../models/student.model';
 })
 export class StudentList implements OnInit {
   private readonly studentService = inject(StudentService);
+  private readonly ui = inject(UiFeedbackService);
   private readonly search$ = new Subject<string>();
 
   readonly students = signal<Student[]>([]);
@@ -75,10 +77,12 @@ export class StudentList implements OnInit {
     this.loadStudents();
   }
 
-  deleteStudent(student: Student): void {
-    const confirmed = window.confirm(
-      `Voulez-vous vraiment supprimer ${student.firstName} ${student.lastName} ? Son compte utilisateur sera aussi supprimé.`
-    );
+  async deleteStudent(student: Student): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer l’étudiant',
+      message: `Voulez-vous vraiment supprimer ${student.firstName} ${student.lastName} ? Son compte utilisateur sera aussi supprimé.`,
+      confirmText: 'Supprimer'
+    });
 
     if (!confirmed) return;
 
@@ -89,10 +93,11 @@ export class StudentList implements OnInit {
           this.page.update(p => p - 1);
         }
         this.loadStudents();
+        this.ui.success('Étudiant supprimé.');
       },
       error: err => {
         console.error('Erreur de suppression:', err);
-        window.alert('La suppression a échoué.');
+        this.ui.error('La suppression a échoué.');
       }
     });
   }

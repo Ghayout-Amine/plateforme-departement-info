@@ -6,6 +6,7 @@ import { PlanningService } from '../../services/planning.service';
 import { GroupeService } from '../../services/groupe.service';
 import { SalleService } from '../../services/salle.service';
 import { TeacherService } from '../../services/teacher.service';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { Planning, PlanningView, SESSION_TYPE_LABELS } from '../../models/planning.model';
 import { Groupe } from '../../models/groupe.model';
 import { Salle } from '../../models/salle.model';
@@ -48,6 +49,7 @@ export class EmploiDuTemps implements OnInit {
   private readonly groupeService = inject(GroupeService);
   private readonly salleService = inject(SalleService);
   private readonly teacherService = inject(TeacherService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly typeLabels = SESSION_TYPE_LABELS;
   readonly hours = Array.from({ length: (DAY_END - DAY_START) / 60 + 1 }, (_, i) => 8 + i);
@@ -212,25 +214,37 @@ export class EmploiDuTemps implements OnInit {
     this.selected.set(this.selected()?.id === session.id ? null : session);
   }
 
-  cancelSession(session: Planning): void {
-    if (!window.confirm(`Annuler la séance ${session.moduleCode} du ${shortDate(session.sessionDate)} ? Le créneau sera libéré.`)) return;
+  async cancelSession(session: Planning): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Annuler la séance',
+      message: `Annuler la séance ${session.moduleCode} du ${shortDate(session.sessionDate)} ? Le créneau sera libéré.`,
+      confirmText: 'Annuler la séance'
+    });
+    if (!confirmed) return;
     this.planningService.cancel(session.id).subscribe({
       next: updated => {
         this.sessions.update(list => list.map(s => (s.id === updated.id ? updated : s)));
         this.selected.set(updated);
+        this.ui.success('Séance annulée.');
       },
-      error: err => window.alert(err.error?.message ?? 'L’annulation a échoué.')
+      error: err => this.ui.error(err.error?.message ?? 'L’annulation a échoué.')
     });
   }
 
-  deleteSession(session: Planning): void {
-    if (!window.confirm(`Supprimer définitivement la séance ${session.moduleCode} du ${shortDate(session.sessionDate)} ?`)) return;
+  async deleteSession(session: Planning): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Supprimer la séance',
+      message: `Supprimer définitivement la séance ${session.moduleCode} du ${shortDate(session.sessionDate)} ?`,
+      confirmText: 'Supprimer'
+    });
+    if (!confirmed) return;
     this.planningService.delete(session.id).subscribe({
       next: () => {
         this.sessions.update(list => list.filter(s => s.id !== session.id));
         this.selected.set(null);
+        this.ui.success('Séance supprimée.');
       },
-      error: err => window.alert(err.error?.message ?? 'La suppression a échoué.')
+      error: err => this.ui.error(err.error?.message ?? 'La suppression a échoué.')
     });
   }
 
