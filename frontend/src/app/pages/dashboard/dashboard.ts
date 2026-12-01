@@ -1,21 +1,491 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { StatsService } from '../../services/stats.service';
+import { ActualiteService } from '../../services/actualite.service';
+import { InternshipService } from '../../services/internship.service';
+import { ExamenService } from '../../services/examen.service';
+import { PlanningService } from '../../services/planning.service';
+import { GradeService } from '../../services/grade.service';
+import { AbsenceService } from '../../services/absence.service';
+import { SalleService } from '../../services/salle.service';
+import { GroupeService } from '../../services/groupe.service';
+import { EnrollmentService } from '../../services/enrollment.service';
+import { FiliereService } from '../../services/filiere.service';
+import { Stats } from '../../models/stats.model';
+import { Announcement, PRIORITY_LABELS } from '../../models/actualite.model';
+import { Internship, INTERNSHIP_STATUS_LABELS } from '../../models/internship.model';
+import { Examen, EXAM_TYPE_LABELS } from '../../models/examen.model';
+import { Planning, SESSION_TYPE_LABELS } from '../../models/planning.model';
+import { ReleveNotes } from '../../models/grade.model';
+import { Absence } from '../../models/absence.model';
+import { Enrollment } from '../../models/enrollment.model';
+import { hhmm, shortDate, today } from '../../utils/dates';
 
+interface KpiCard {
+  label: string;
+  value: string;
+  sub: string;
+  tone: 'blue' | 'teal' | 'amber' | 'violet' | 'red' | 'green';
+  route: string;
+}
+
+interface DonutSegment {
+  label: string;
+  count: number;
+  pct: number;
+  color: string;
+  dashArray: string;
+  dashOffset: number;
+  route?: string;
+}
+
+interface BarMetric {
+  label: string;
+  valueText: string;
+  percent: number;
+  color: string;
+  hint?: string;
+}
+
+const CIRCUMFERENCE = 2 * Math.PI * 52;
+
+const ROLE_TITLES: Record<string, string> = {
+  ADMIN: 'Espace Administrateur',
+  CHEF_DEPARTEMENT: 'Espace Chef de département',
+  ENSEIGNANT: 'Espace Enseignant',
+  ETUDIANT: 'Espace Étudiant',
+};
+
+// PGDI2026-98 (US60/US61) : Tableau de bord analytique multi-rôles avec KPI, graphiques SVG et raccourcis
 @Component({
   selector: 'app-dashboard',
-  template: `
-    <section style="padding: 2rem;">
-      <h2>Tableau de bord</h2>
-      @if (auth.currentUser(); as user) {
-        <p>Bienvenue <strong>{{ user.firstName }} {{ user.lastName }}</strong> !</p>
-        <p>Rôle actif : <span style="background: #e3f2fd; padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: bold; color: #1565c0;">{{ user.role }}</span></p>
-        <p>Email : {{ user.email }}</p>
-      } @else {
-        <p>Vous êtes connecté.</p>
-      }
-    </section>
-  `,
+  standalone: true,
+  imports: [RouterLink, DatePipe],
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.css',
 })
-export class Dashboard {
-  readonly auth = inject(AuthService);
+export class Dashboard implements OnInit {
+  private readonly http = inject(HttpClient);
+  protected readonly auth = inject(AuthService);
+  private readonly statsService = inject(StatsService);
+  private readonly actualiteService = inject(ActualiteService);
+  private readonly internshipService = inject(InternshipService);
+  private readonly examenService = inject(ExamenService);
+  private readonly planningService = inject(PlanningService);
+  private readonly gradeService = inject(GradeService);
+  private readonly absenceService = inject(AbsenceService);
+  private readonly salleService = inject(SalleService);
+  private readonly groupeService = inject(GroupeService);
+  private readonly enrollmentService = inject(EnrollmentService);
+  private readonly filiereService = inject(FiliereService);
+
+  readonly priorityLabels = PRIORITY_LABELS;
+  readonly internshipStatusLabels = INTERNSHIP_STATUS_LABELS;
+  readonly examTypeLabels = EXAM_TYPE_LABELS;
+  readonly sessionTypeLabels = SESSION_TYPE_LABELS;
+  readonly hhmm = hhmm;
+  readonly shortDate = shortDate;
+  readonly todayIso = today();
+
+  readonly loading = signal(true);
+  readonly stats = signal<Stats | null>(null);
+  readonly announcements = signal<Announcement[]>([]);
+  readonly internships = signal<Internship[]>([]);
+  readonly myInternships = signal<Internship[]>([]);
+  readonly examens = signal<Examen[]>([]);
+  readonly sessions = signal<Planning[]>([]);
+  readonly releve = signal<ReleveNotes | null>(null);
+  readonly absences = signal<Absence[]>([]);
+  readonly activeRoomsCount = signal(0);
+  readonly totalRoomsCount = signal(0);
+  readonly groupsCount = signal(0);
+  readonly enrollments = signal<Enrollment[]>([]);
+  readonly filiereCountFromApi = signal(0);
+  readonly unreadContactsCount = signal(0);
+
+  readonly role = computed(() => this.auth.currentRole() ?? '');
+  readonly isManager = computed(() => ['ADMIN', 'CHEF_DEPARTEMENT'].includes(this.role()));
+  readonly isTeacher = computed(() => this.role() === 'ENSEIGNANT');
+  readonly isStudent = computed(() => this.role() === 'ETUDIANT');
+  readonly roleBadge = computed(() => ROLE_TITLES[this.role()] ?? 'Espace Personnel');
+
+  readonly todayLabel = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  readonly quickActions = computed(() => {
+    if (this.isManager()) {
+      return [
+        { label: '+ Ajouter étudiant', route: '/students/new', primary: true },
+        { label: 'Valider stages / PFE', route: '/stages/validation', primary: false },
+        { label: 'Emploi du temps', route: '/emploi-du-temps', primary: false },
+        { label: 'Publier annonce', route: '/actualites', primary: false },
+      ];
+    }
+    if (this.isTeacher()) {
+      return [
+        { label: 'Saisir les notes', route: '/grades', primary: true },
+        { label: 'Gérer les absences', route: '/absences', primary: false },
+        { label: 'Mon emploi du temps', route: '/emploi-du-temps', primary: false },
+        { label: 'Mes examens', route: '/examens', primary: false },
+      ];
+    }
+    return [
+      { label: 'Mes notes & PDF', route: '/grades', primary: true },
+      { label: 'Mes absences', route: '/absences', primary: false },
+      { label: 'Mon stage / PFE', route: '/stages', primary: false },
+      { label: 'Offres de stage', route: '/stages/offres', primary: false },
+    ];
+  });
+
+  readonly kpis = computed<KpiCard[]>(() => {
+    const s = this.stats();
+    if (this.isManager()) {
+      const list = this.internships();
+      const pending = list.filter(i => i.status === 'PENDING_VALIDATION').length;
+      const activePfe = list.filter(i => i.status === 'IN_PROGRESS' || i.status === 'VALIDATED').length;
+      return [
+        {
+          label: 'Étudiants',
+          value: String(s?.totalEtudiants ?? '—'),
+          sub: `${this.enrollments().length} inscription(s) suivie(s)`,
+          tone: 'blue',
+          route: '/students',
+        },
+        {
+          label: 'Enseignants',
+          value: String(s?.totalEnseignants ?? '—'),
+          sub: `${s?.totalFilieres ?? this.filiereCountFromApi()} filières · ${s?.totalModules ?? '—'} modules`,
+          tone: 'teal',
+          route: '/teachers',
+        },
+        {
+          label: 'Stages à valider',
+          value: String(pending),
+          sub: `${activePfe} validé(s) ou en cours`,
+          tone: pending > 0 ? 'amber' : 'green',
+          route: '/stages/validation',
+        },
+        {
+          label: 'Examens à venir',
+          value: String(this.examens().length),
+          sub: `${this.activeRoomsCount()}/${this.totalRoomsCount()} salles actives · ${this.unreadContactsCount()} msg(s) non lu(s)`,
+          tone: 'violet',
+          route: '/examens',
+        },
+      ];
+    }
+
+    if (this.isTeacher()) {
+      const planned = this.sessions().filter(se => se.status === 'PLANNED').length;
+      const pinned = this.announcements().filter(a => a.pinned || a.priority === 'URGENTE').length;
+      return [
+        {
+          label: 'Séances cette semaine',
+          value: String(planned),
+          sub: `${this.sessions().length} créneau(x) au planning`,
+          tone: 'blue',
+          route: '/emploi-du-temps',
+        },
+        {
+          label: 'Examens à venir',
+          value: String(this.examens().length),
+          sub: 'Calendrier des épreuves',
+          tone: 'violet',
+          route: '/examens',
+        },
+        {
+          label: 'Offre de formation',
+          value: String(s?.totalModules ?? '—'),
+          sub: `${s?.totalFilieres ?? '—'} filières · ${s?.totalEtudiants ?? '—'} étudiants`,
+          tone: 'teal',
+          route: '/filieres',
+        },
+        {
+          label: 'Annonces publiées',
+          value: String(this.announcements().length),
+          sub: `${pinned} urgente(s) ou épinglée(s)`,
+          tone: pinned > 0 ? 'amber' : 'green',
+          route: '/actualites',
+        },
+      ];
+    }
+
+    // Étudiant
+    const rel = this.releve();
+    const modules = rel?.modules ?? [];
+    const validated = modules.filter(m => m.status === 'VALIDE').length;
+    const comp = modules.filter(m => m.status === 'VALIDE_PAR_COMPENSATION').length;
+    const abs = this.absences();
+    const unjustified = abs.filter(a => !a.justified && a.status !== 'JUSTIFIED').length;
+    const myInt = this.myInternships();
+    const latestStage = myInt[0];
+
+    return [
+      {
+        label: 'Moyenne générale',
+        value: rel ? `${rel.semesterAverage.toFixed(2)}/20` : '—',
+        sub: rel ? `${rel.decision}${rel.mention ? ' · ' + rel.mention : ''}` : 'Notes en attente de publication',
+        tone: rel && rel.semesterAverage >= 10 ? 'green' : 'blue',
+        route: '/grades',
+      },
+      {
+        label: 'Modules validés',
+        value: modules.length ? `${validated + comp}/${modules.length}` : '—',
+        sub: comp > 0 ? `${comp} par compensation` : 'Relevé S3',
+        tone: 'teal',
+        route: '/grades',
+      },
+      {
+        label: 'Absences',
+        value: String(abs.length),
+        sub: unjustified > 0 ? `${unjustified} non justifiée(s)` : 'Aucune absence non justifiée',
+        tone: unjustified > 0 ? 'red' : 'green',
+        route: '/absences',
+      },
+      {
+        label: 'Mon stage / PFE',
+        value: latestStage ? INTERNSHIP_STATUS_LABELS[latestStage.status] : 'Aucun',
+        sub: latestStage?.supervisorName
+          ? `Encadrant : ${latestStage.supervisorName}`
+          : latestStage
+            ? latestStage.companyName
+            : 'Déclarer une convention',
+        tone: latestStage?.status === 'REJECTED' ? 'amber' : 'violet',
+        route: '/stages',
+      },
+    ];
+  });
+
+  readonly donutTitle = computed(() => {
+    if (this.isManager()) return 'Stages & PFE par statut';
+    if (this.isTeacher()) return 'Mes séances par type (semaine)';
+    return 'Validation des modules (S3)';
+  });
+
+  readonly donutCenterLabel = computed(() => {
+    if (this.isManager()) return { count: this.internships().length, text: 'Stages' };
+    if (this.isTeacher()) return { count: this.sessions().filter(s => s.status === 'PLANNED').length, text: 'Séances' };
+    return { count: this.releve()?.modules.length ?? 0, text: 'Modules' };
+  });
+
+  readonly donutSegments = computed<DonutSegment[]>(() => {
+    let raw: Array<{ label: string; count: number; color: string }> = [];
+
+    if (this.isManager()) {
+      const list = this.internships();
+      raw = [
+        { label: 'En attente', count: list.filter(i => i.status === 'PENDING_VALIDATION').length, color: '#f59e0b' },
+        { label: 'Validées', count: list.filter(i => i.status === 'VALIDATED').length, color: '#3b82f6' },
+        { label: 'En cours', count: list.filter(i => i.status === 'IN_PROGRESS').length, color: '#0ea5e9' },
+        { label: 'Terminés', count: list.filter(i => i.status === 'COMPLETED').length, color: '#10b981' },
+        { label: 'Refusées / Annulées', count: list.filter(i => i.status === 'REJECTED' || i.status === 'CANCELLED').length, color: '#ef4444' },
+      ];
+    } else if (this.isTeacher()) {
+      const planned = this.sessions().filter(s => s.status === 'PLANNED');
+      raw = [
+        { label: 'Cours magistral (CM)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#2455d6' },
+        { label: 'Travaux dirigés (TD)', count: planned.filter(s => s.sessionType === 'TD').length, color: '#0d9488' },
+        { label: 'Travaux pratiques (TP)', count: planned.filter(s => s.sessionType === 'TP').length, color: '#7c3aed' },
+      ];
+    } else {
+      const mods = this.releve()?.modules ?? [];
+      raw = [
+        { label: 'Validés', count: mods.filter(m => m.status === 'VALIDE').length, color: '#10b981' },
+        { label: 'Par compensation', count: mods.filter(m => m.status === 'VALIDE_PAR_COMPENSATION').length, color: '#3b82f6' },
+        { label: 'Non validés', count: mods.filter(m => m.status === 'NON_VALIDE').length, color: '#ef4444' },
+      ];
+    }
+
+    const total = raw.reduce((sum, item) => sum + item.count, 0);
+    if (total === 0) return [];
+
+    let offset = 0;
+    return raw
+      .filter(item => item.count > 0)
+      .map(item => {
+        const ratio = item.count / total;
+        const len = ratio * CIRCUMFERENCE;
+        const segment: DonutSegment = {
+          label: item.label,
+          count: item.count,
+          pct: Math.round(ratio * 100),
+          color: item.color,
+          dashArray: `${len.toFixed(2)} ${(CIRCUMFERENCE - len).toFixed(2)}`,
+          dashOffset: Number((-offset).toFixed(2)),
+        };
+        offset += len;
+        return segment;
+      });
+  });
+
+  readonly barTitle = computed(() => {
+    if (this.isManager()) return 'Répartition des inscriptions & examens';
+    if (this.isTeacher()) return 'Examens à venir par type';
+    return 'Notes par module (sur 20)';
+  });
+
+  readonly barMetrics = computed<BarMetric[]>(() => {
+    if (this.isManager()) {
+      const enr = this.enrollments();
+      if (enr.length > 0) {
+        const byFiliere = new Map<string, number>();
+        for (const e of enr) {
+          const key = e.filiereCode || e.filiereNom || 'Autre';
+          byFiliere.set(key, (byFiliere.get(key) ?? 0) + 1);
+        }
+        const max = Math.max(...Array.from(byFiliere.values()), 1);
+        return Array.from(byFiliere.entries()).map(([label, count]) => ({
+          label,
+          valueText: `${count} étudiant${count > 1 ? 's' : ''}`,
+          percent: Math.round((count / max) * 100),
+          color: '#2455d6',
+        }));
+      }
+      const roomsRatio = this.totalRoomsCount() > 0
+        ? Math.round((this.activeRoomsCount() / this.totalRoomsCount()) * 100)
+        : 0;
+      return [
+        {
+          label: 'Salles actives',
+          valueText: `${this.activeRoomsCount()} / ${this.totalRoomsCount()}`,
+          percent: roomsRatio,
+          color: '#0d9488',
+        },
+        {
+          label: 'Groupes constitués',
+          valueText: String(this.groupsCount()),
+          percent: this.groupsCount() > 0 ? 100 : 0,
+          color: '#2455d6',
+        },
+        {
+          label: 'Examens programmés',
+          valueText: String(this.examens().length),
+          percent: this.examens().length > 0 ? Math.min(100, this.examens().length * 15) : 0,
+          color: '#7c3aed',
+        },
+      ];
+    }
+
+    if (this.isTeacher()) {
+      const ex = this.examens();
+      const total = Math.max(ex.length, 1);
+      return (['CC', 'TP', 'FINAL', 'RATTRAPAGE'] as const).map(type => {
+        const count = ex.filter(e => e.examType === type).length;
+        return {
+          label: EXAM_TYPE_LABELS[type],
+          valueText: String(count),
+          percent: ex.length ? Math.round((count / total) * 100) : 0,
+          color: type === 'FINAL' ? '#2455d6' : type === 'RATTRAPAGE' ? '#f59e0b' : '#0d9488',
+        };
+      });
+    }
+
+    const mods = this.releve()?.modules ?? [];
+    return mods.slice(0, 6).map(m => ({
+      label: `${m.code} · ${m.name}`,
+      valueText: `${m.score.toFixed(2)}/20`,
+      percent: Math.min(100, Math.round((m.score / 20) * 100)),
+      color: m.score >= 10 ? '#10b981' : m.score >= 8 ? '#f59e0b' : '#ef4444',
+    }));
+  });
+
+  readonly pendingInternships = computed(() =>
+    this.internships()
+      .filter(i => i.status === 'PENDING_VALIDATION' || (i.status === 'VALIDATED' && !i.supervisorId))
+      .slice(0, 5)
+  );
+
+  readonly upcomingSessions = computed(() =>
+    this.sessions()
+      .filter(s => s.status === 'PLANNED' && s.sessionDate >= this.todayIso)
+      .sort((a, b) => `${a.sessionDate}${a.startTime}`.localeCompare(`${b.sessionDate}${b.startTime}`))
+      .slice(0, 5)
+  );
+
+  readonly upcomingExams = computed(() => this.examens().slice(0, 4));
+  readonly recentAnnouncements = computed(() => this.announcements().slice(0, 4));
+
+  ngOnInit(): void {
+    this.loadDashboard();
+  }
+
+  loadDashboard(): void {
+    this.loading.set(true);
+    const common$ = {
+      stats: this.statsService.getStats().pipe(catchError(() => of(null))),
+      announcements: this.actualiteService.getAnnouncements().pipe(catchError(() => of([] as Announcement[]))),
+    };
+
+    if (this.isManager()) {
+      const contactParams = new HttpParams().set('status', 'NEW').set('size', '1');
+      forkJoin({
+        ...common$,
+        internships: this.internshipService.getAll().pipe(catchError(() => of([] as Internship[]))),
+        examens: this.examenService.getAll({ from: this.todayIso }).pipe(catchError(() => of([] as Examen[]))),
+        salles: this.salleService.getAll().pipe(catchError(() => of([]))),
+        groupes: this.groupeService.getAll().pipe(catchError(() => of([]))),
+        enrollments: this.enrollmentService.getAll({}).pipe(catchError(() => of([] as Enrollment[]))),
+        filieres: this.filiereService.getFilieresPubliques().pipe(catchError(() => of({ filieres: [], demo: true }))),
+        contactsUnread: this.http.get<any>('/api/contact', { params: contactParams }).pipe(
+          map(res => res?.page?.totalElements ?? res?.totalElements ?? res?.content?.length ?? 0),
+          catchError(() => of(0))
+        ),
+      }).subscribe(res => {
+        this.stats.set(res.stats);
+        this.announcements.set(res.announcements);
+        this.internships.set(res.internships);
+        this.examens.set(res.examens);
+        this.totalRoomsCount.set(res.salles.length);
+        this.activeRoomsCount.set(res.salles.filter(s => s.isActive).length);
+        this.groupsCount.set(res.groupes.length);
+        this.enrollments.set(res.enrollments);
+        this.filiereCountFromApi.set(res.filieres.filieres.length);
+        this.unreadContactsCount.set(res.contactsUnread);
+        this.loading.set(false);
+      });
+      return;
+    }
+
+    if (this.isTeacher()) {
+      forkJoin({
+        ...common$,
+        sessions: this.planningService.getMyWeek(this.todayIso).pipe(catchError(() => of([] as Planning[]))),
+        examens: this.examenService.getMine(this.todayIso).pipe(catchError(() => of([] as Examen[]))),
+      }).subscribe(res => {
+        this.stats.set(res.stats);
+        this.announcements.set(res.announcements);
+        this.sessions.set(res.sessions);
+        this.examens.set(res.examens);
+        this.loading.set(false);
+      });
+      return;
+    }
+
+    // Étudiant
+    forkJoin({
+      ...common$,
+      releve: this.gradeService.getMyReleve('S3').pipe(catchError(() => of(null))),
+      absences: this.absenceService.getMyAbsences().pipe(catchError(() => of([] as Absence[]))),
+      myInternships: this.internshipService.getMine().pipe(catchError(() => of([] as Internship[]))),
+      sessions: this.planningService.getMyWeek(this.todayIso).pipe(catchError(() => of([] as Planning[]))),
+      examens: this.examenService.getMine(this.todayIso).pipe(catchError(() => of([] as Examen[]))),
+    }).subscribe(res => {
+      this.stats.set(res.stats);
+      this.announcements.set(res.announcements);
+      this.releve.set(res.releve);
+      this.absences.set(res.absences);
+      this.myInternships.set(res.myInternships);
+      this.sessions.set(res.sessions);
+      this.examens.set(res.examens);
+      this.loading.set(false);
+    });
+  }
 }
