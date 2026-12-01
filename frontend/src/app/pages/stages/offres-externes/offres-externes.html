@@ -2,7 +2,12 @@
   <header class="hero">
     <span class="eyebrow">Stages · PFE · Informatique</span>
     <h2>Offres de stage externes</h2>
-    <p class="intro">Offres réelles récupérées en direct depuis Jooble et JSearch. Postulez directement sur le site de l’entreprise.</p>
+    <div class="hero-top">
+      <p class="intro">Offres réelles récupérées en direct depuis Jooble et JSearch. Postulez directement sur le site de l’entreprise.</p>
+      @if (isStudent()) {
+        <a routerLink="/stages/candidatures" class="my-apps">Mes candidatures <span class="count-badge">{{ trackedCount() }}</span></a>
+      }
+    </div>
 
     <form class="search" (ngSubmit)="search()" role="search">
       <div class="field grow">
@@ -11,13 +16,15 @@
                placeholder="ex. stage PFE Spring Boot, data, cybersécurité" />
       </div>
       <div class="field">
-        <label for="location">Lieu</label>
-        <input id="location" name="location" [(ngModel)]="location" maxlength="80" list="lieux" placeholder="Pays ou ville" />
+        <label for="location">Ville ou pays</label>
+        <input id="location" name="location" [(ngModel)]="location" maxlength="80" list="lieux" placeholder="ex. Oujda, Maroc, France" />
         <datalist id="lieux">
           @for (l of locations; track l) { <option [value]="l"></option> }
         </datalist>
       </div>
-      <button class="primary" type="submit" [disabled]="loading()">{{ loading() ? 'Recherche…' : 'Rechercher' }}</button>
+      <button class="primary" type="submit" [disabled]="loading()" [attr.aria-busy]="loading()">
+        @if (loading()) { <span class="spinner" aria-hidden="true"></span> Recherche… } @else { Rechercher }
+      </button>
     </form>
 
     <div class="chips" aria-label="Recherches rapides">
@@ -52,11 +59,15 @@
         <option value="title">Titre (A → Z)</option>
         <option value="company">Entreprise (A → Z)</option>
       </select>
+      @if (isStudent()) {
+        <button type="button" class="fav-filter" [class.on]="onlyFavorites()" [attr.aria-pressed]="onlyFavorites()"
+                (click)="onlyFavorites.set(!onlyFavorites())">★ Mes offres suivies</button>
+      }
     </div>
     <p class="count">
       <strong>{{ filtered().length }}</strong> offre(s)
       @if (filtered().length !== offers().length) { sur {{ offers().length }} } pour « {{ lastSearch() }} »
-      @if (textFilter() || sourceFilter()) { · <button type="button" class="link" (click)="resetFilters()">effacer les filtres</button> }
+      @if (textFilter() || sourceFilter() || onlyFavorites()) { · <button type="button" class="link" (click)="resetFilters()">effacer les filtres</button> }
     </p>
   }
 
@@ -68,7 +79,7 @@
     <div class="card empty">
       <p class="big">🔎</p>
       @if (offers().length) {
-        <p>Aucune offre ne correspond à ces filtres.</p>
+        <p>{{ onlyFavorites() ? 'Aucune offre suivie dans ces résultats.' : 'Aucune offre ne correspond à ces filtres.' }}</p>
         <button type="button" class="link" (click)="resetFilters()">Effacer les filtres</button>
       } @else {
         <p>Aucune offre trouvée pour « {{ lastSearch() }} ».</p>
@@ -79,7 +90,7 @@
 
   <div class="list" [class.dim]="loading()">
     @for (o of visible(); track o.id) {
-      <article class="card offer">
+      <article class="card offer" [class.followed]="!!trackingOf(o)">
         <div class="offer-head">
           <span class="avatar" aria-hidden="true">{{ initials(o.company) }}</span>
           <div class="offer-title">
@@ -90,13 +101,36 @@
             </p>
           </div>
           <span class="badge" [class]="'badge src-' + o.source">{{ o.source }}</span>
+          @if (isStudent() && o.url) {
+            @let t = trackingOf(o);
+            <button type="button" class="star" [class.on]="!!t" (click)="toggleFavorite(o)" [disabled]="pending() === o.id"
+                    [attr.aria-pressed]="!!t"
+                    [attr.aria-label]="t ? (t.status === 'TO_REVIEW' ? 'Retirer des favoris' : 'Voir dans mes candidatures') : 'Ajouter aux favoris'"
+                    [title]="t ? (t.status === 'TO_REVIEW' ? 'Retirer des favoris' : 'Suivie dans « Mes candidatures »') : 'Ajouter aux favoris (À voir)'">
+              {{ t ? '★' : '☆' }}
+            </button>
+          }
         </div>
         @if (o.snippet) { <p class="snippet">{{ o.snippet }}</p> }
         <div class="offer-foot">
           <span class="date">{{ relativeDate(o.postedDate) || 'Date non précisée' }}</span>
-          <a class="primary small" [href]="o.url" target="_blank" rel="noopener noreferrer">
-            {{ o.source === 'Exemple' ? 'Voir la recherche Jooble ↗' : 'Voir l’offre ↗' }}
-          </a>
+          <div class="actions">
+            @if (isStudent() && o.url) {
+              @let t = trackingOf(o);
+              @if (t && t.status !== 'TO_REVIEW') {
+                <a routerLink="/stages/candidatures" class="state-pill" [title]="'Suivi : ' + statusLabels[t.status]">
+                  ✓ {{ statusLabels[t.status] }}@if (t.appliedAt) { · {{ frDate(t.appliedAt) }} }
+                </a>
+              } @else {
+                <button type="button" class="secondary small" (click)="markApplied(o)" [disabled]="pending() === o.id">✓ J’ai postulé</button>
+              }
+            }
+            @if (o.url) {
+              <a class="primary small" [href]="o.url" target="_blank" rel="noopener noreferrer">
+                {{ o.source === 'Exemple' ? 'Voir la recherche Jooble ↗' : 'Postuler ↗' }}
+              </a>
+            }
+          </div>
         </div>
       </article>
     }

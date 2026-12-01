@@ -15,4 +15,9 @@ export class JobOfferService {
     if (location.trim()) params = params.set('location', location.trim());
     return this.http.get<JobOffer[]>(this.apiUrl, { params });
   }
+
+  /** PGDI2026-102 (US56) : aperçu public des dernières offres IT pour l'accueil (sans lien, connexion requise). */
+  preview(limit = 6): Observable<JobOffer[]> {
+    return this.http.get<JobOffer[]>(`${this.apiUrl}/apercu`, { params: new HttpParams().set('limit', limit) });
+  }
 }

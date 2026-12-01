@@ -15,6 +15,13 @@ import { SalleService } from '../../services/salle.service';
 import { GroupeService } from '../../services/groupe.service';
 import { EnrollmentService } from '../../services/enrollment.service';
 import { FiliereService } from '../../services/filiere.service';
+import { DashboardStatsService } from '../../services/dashboard-stats.service';
+import { DashboardStats } from '../../models/dashboard-stats.model';
+import {
+  APPLICATION_STATUS_COLORS,
+  APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUSES,
+} from '../../models/application-tracking.model';
 import { Stats } from '../../models/stats.model';
 import { Announcement, PRIORITY_LABELS } from '../../models/actualite.model';
 import { Internship, INTERNSHIP_STATUS_LABELS } from '../../models/internship.model';
@@ -82,6 +89,7 @@ export class Dashboard implements OnInit {
   private readonly groupeService = inject(GroupeService);
   private readonly enrollmentService = inject(EnrollmentService);
   private readonly filiereService = inject(FiliereService);
+  private readonly dashboardStatsService = inject(DashboardStatsService);
 
   readonly priorityLabels = PRIORITY_LABELS;
   readonly internshipStatusLabels = INTERNSHIP_STATUS_LABELS;
@@ -106,6 +114,39 @@ export class Dashboard implements OnInit {
   readonly enrollments = signal<Enrollment[]>([]);
   readonly filiereCountFromApi = signal(0);
   readonly unreadContactsCount = signal(0);
+
+  // PGDI2026-102 : indicateurs agrégés par le serveur (GET /api/dashboard/stats), chargés à part
+  // pour ne jamais bloquer le reste du tableau de bord si l'appel échoue.
+  readonly serverStats = signal<DashboardStats | null>(null);
+  readonly applicationStatusLabels = APPLICATION_STATUS_LABELS;
+  readonly applicationStatusColors = APPLICATION_STATUS_COLORS;
+
+  /** Barres « candidatures par état » (étudiant : les siennes ; manager : celles de tous les étudiants). */
+  readonly applicationBars = computed<BarMetric[]>(() => {
+    const byStatus = this.serverStats()?.applicationsByStatus ?? {};
+    const total = APPLICATION_STATUSES.reduce((sum, st) => sum + (byStatus[st] ?? 0), 0);
+    if (!total) return [];
+    // barres proportionnelles à l'état le plus fréquent (plus lisible qu'un % du total)
+    const max = Math.max(...APPLICATION_STATUSES.map(st => byStatus[st] ?? 0));
+    return APPLICATION_STATUSES
+      .filter(st => (byStatus[st] ?? 0) > 0)
+      .map(st => ({
+        label: APPLICATION_STATUS_LABELS[st],
+        valueText: String(byStatus[st]),
+        percent: Math.round(((byStatus[st] ?? 0) / max) * 100),
+        color: APPLICATION_STATUS_COLORS[st],
+      }));
+  });
+
+  readonly applicationsTotal = computed(() => {
+    const byStatus = this.serverStats()?.applicationsByStatus ?? {};
+    return Object.values(byStatus).reduce((sum, n) => sum + (n ?? 0), 0);
+  });
+
+  readonly applicationKpis = computed(() =>
+    (this.serverStats()?.kpis ?? []).filter(k => ['favorites', 'applications'].includes(k.key)));
+
+  readonly upcomingApplicationSteps = computed(() => (this.serverStats()?.upcomingSteps ?? []).slice(0, 4));
 
   readonly role = computed(() => this.auth.currentRole() ?? '');
   readonly isManager = computed(() => ['ADMIN', 'CHEF_DEPARTEMENT'].includes(this.role()));
@@ -142,6 +183,7 @@ export class Dashboard implements OnInit {
       { label: 'Mes absences', route: '/absences', primary: false },
       { label: 'Mon stage / PFE', route: '/stages', primary: false },
       { label: 'Offres de stage', route: '/stages/offres', primary: false },
+      { label: 'Mes candidatures', route: '/stages/candidatures', primary: false },
     ];
   });
 
@@ -426,6 +468,7 @@ export class Dashboard implements OnInit {
 
   loadDashboard(): void {
     this.loading.set(true);
+    this.loadServerStats();
     const common$ = {
       stats: this.statsService.getStats().pipe(catchError(() => of(null))),
       announcements: this.actualiteService.getAnnouncements().pipe(catchError(() => of([] as Announcement[]))),
@@ -494,5 +537,13 @@ export class Dashboard implements OnInit {
       this.examens.set(res.examens);
       this.loading.set(false);
     });
+  }
+
+  /** PGDI2026-102 : KPI serveur (candidatures de stage). Une réponse inattendue est ignorée. */
+  private loadServerStats(): void {
+    if (!this.isManager() && !this.isStudent()) return;
+    this.dashboardStatsService.getStats()
+      .pipe(catchError(() => of(null)))
+      .subscribe(res => this.serverStats.set(res && !Array.isArray(res) && Array.isArray(res.kpis) ? res : null));
   }
 }

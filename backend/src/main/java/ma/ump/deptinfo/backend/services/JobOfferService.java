@@ -174,7 +174,8 @@ public class JobOfferService {
     private static JobOfferDto example(String id, String title, String company, String location, String snippet, String url) {
         return JobOfferDto.builder()
                 .id("exemple-" + id).title(title).company(company).location(location)
-                .url(url).snippet(snippet).source("Exemple").postedDate("")
+                // ancre distincte par exemple : chaque exemple peut être mis en favori séparément (PGDI2026-102)
+                .url(url + "#exemple-" + id).snippet(snippet).source("Exemple").postedDate("")
                 .build();
     }
 }
