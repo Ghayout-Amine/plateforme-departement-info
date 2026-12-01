@@ -118,6 +118,36 @@ class JobOfferServiceTest {
         assertThrows(BadRequestException.class, () -> service.searchOffers("x".repeat(81), "Maroc"));
     }
 
+    @Test
+    @DisplayName("PGDI2026-102 : aperçu public — 12 offres maximum, sans lien de candidature, résumé court")
+    void publicPreviewHidesLinks() {
+        String longSnippet = "Développement d'applications web Java Spring Boot et Angular ".repeat(6);
+        List<JobOfferDto> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            many.add(JobOfferDto.builder().id("j" + i).title("Stage développeur Java " + i).company("C" + i)
+                    .location("Casablanca").url("https://x/" + i).snippet(longSnippet).source("Jooble")
+                    .postedDate("2026-11-" + (10 + i % 10)).build());
+        }
+        when(jooble.search("stage informatique", "Maroc")).thenReturn(many);
+
+        List<JobOfferDto> preview = service.previewOffers(50);
+
+        assertEquals(12, preview.size(), "plafonné à 12");
+        assertTrue(preview.stream().allMatch(o -> o.getUrl() == null), "lien retiré : connexion requise pour postuler");
+        assertTrue(preview.get(0).getSnippet().length() <= 181);
+        assertTrue(preview.get(0).getSnippet().endsWith("…"));
+        assertEquals(1, service.previewOffers(0).size(), "au moins une offre");
+        verify(jooble, times(1)).search(anyString(), anyString());   // le deuxième aperçu vient du cache
+        assertEquals(20, service.cachedDefaultCount());
+    }
+
+    @Test
+    @DisplayName("PGDI2026-102 : nombre d'offres en cache inconnu tant qu'aucune recherche n'a eu lieu")
+    void cachedCountUnknownBeforeFirstSearch() {
+        assertEquals(-1, service.cachedDefaultCount());
+        verify(jooble, never()).search(anyString(), anyString());
+    }
+
     /** Horloge réglable pour tester l'expiration du cache sans attendre. */
     private static final class MutableClock extends Clock {
         private Instant now;

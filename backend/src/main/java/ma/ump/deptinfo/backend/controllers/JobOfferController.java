@@ -30,4 +30,13 @@ public class JobOfferController {
             @RequestParam(required = false, defaultValue = "Maroc") String location) {
         return ResponseEntity.ok(jobOfferService.searchOffers(keyword, location));
     }
+
+    /**
+     * PGDI2026-102 (US56) : aperçu public (sans connexion) des dernières offres IT pour la page d'accueil.
+     * GET /api/stages/offres-externes/apercu?limit=6 — sans lien de candidature.
+     */
+    @GetMapping("/apercu")
+    public ResponseEntity<List<JobOfferDto>> getPreview(@RequestParam(defaultValue = "6") int limit) {
+        return ResponseEntity.ok(jobOfferService.previewOffers(limit));
+    }
 }

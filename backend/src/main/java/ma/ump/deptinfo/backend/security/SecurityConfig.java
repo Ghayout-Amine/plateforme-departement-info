@@ -55,6 +55,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/filieres", "/api/filieres/*").permitAll()
                 // PGDI2026-88 / 89 : annonces et veille consultables sans connexion
                 .requestMatchers(HttpMethod.GET, "/api/actualites/**").permitAll()
+                // PGDI2026-102 (US56) : aperçu des dernières offres de stage sur l'accueil public
+                .requestMatchers(HttpMethod.GET, "/api/stages/offres-externes/apercu").permitAll()
                 .requestMatchers("/api/users/profile", "/api/users/profile/photo", "/api/users/change-password").authenticated()
                 .anyRequest().authenticated()
             )

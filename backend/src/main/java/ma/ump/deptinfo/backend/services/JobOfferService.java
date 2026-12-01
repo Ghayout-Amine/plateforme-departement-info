@@ -40,6 +40,7 @@ public class JobOfferService {
     static final String DEFAULT_LOCATION = "Maroc";
     private static final int MAX_CACHE_ENTRIES = 200;
     private static final int MAX_PARAM_LENGTH = 80;
+    static final int MAX_PREVIEW = 12;
 
     private final List<ExternalOfferProvider> providers;
     private final Duration cacheTtl;
@@ -102,6 +103,34 @@ public class JobOfferService {
         if (cache.size() >= MAX_CACHE_ENTRIES) cache.clear();
         cache.put(key, new CachedResult(result, clock.instant()));
         return result;
+    }
+
+    /**
+     * PGDI2026-102 (US56) : aperçu public des dernières offres IT pour la page d'accueil.
+     * Même recherche que la page Offres (« stage informatique », Maroc), servie par le cache ;
+     * le lien de candidature est retiré : le visiteur doit se connecter pour postuler.
+     */
+    public List<JobOfferDto> previewOffers(int limit) {
+        int n = Math.max(1, Math.min(limit, MAX_PREVIEW));
+        return searchOffers(DEFAULT_KEYWORD, DEFAULT_LOCATION).stream()
+                .limit(n)
+                .map(o -> JobOfferDto.builder()
+                        .id(o.getId()).title(o.getTitle()).company(o.getCompany()).location(o.getLocation())
+                        .url(null).snippet(shorten(o.getSnippet(), 180)).source(o.getSource()).postedDate(o.getPostedDate())
+                        .build())
+                .toList();
+    }
+
+    /** Nombre d'offres de la recherche par défaut déjà en cache, sans appeler l'API ; -1 si rien en cache. */
+    public int cachedDefaultCount() {
+        CachedResult c = cache.get((DEFAULT_KEYWORD + "|" + DEFAULT_LOCATION).toLowerCase(Locale.ROOT));
+        return c == null ? -1 : c.offers().size();
+    }
+
+    static String shorten(String text, int max) {
+        if (text == null || text.length() <= max) return text;
+        int cut = text.lastIndexOf(' ', max);
+        return text.substring(0, cut > max / 2 ? cut : max).trim() + "…";
     }
 
     /** Valeur nettoyée : espaces compactés, longueur limitée, valeur par défaut si vide. */
