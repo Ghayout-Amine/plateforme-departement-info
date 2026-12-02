@@ -10,7 +10,9 @@
 .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #bcd0ff; }
 .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .cand-hero .btn.ghost { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+.cand-hero .btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); color: #fff; border-color: rgba(255, 255, 255, 0.6); }
 .cand-hero .btn.primary { background: #fff; color: var(--pgdi-navy); }
+.cand-hero .btn.primary:hover:not(:disabled) { background: #eef4ff; color: var(--pgdi-navy); }
 
 .btn {
   display: inline-flex; align-items: center; gap: 6px; border-radius: var(--pgdi-radius-sm); padding: 9px 16px;
@@ -60,7 +62,7 @@ textarea { resize: vertical; }
 
 .summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; color: var(--pgdi-text-secondary); font-size: 0.9rem; }
 .summary strong { color: var(--pgdi-text); }
-.summary .search { margin-left: auto; min-width: 260px; }
+.summary .search { margin-left: auto; flex: 0 1 340px; width: 340px; max-width: 100%; min-width: 240px; }
 
 .upcoming { margin-bottom: 14px; border-left: 4px solid var(--pgdi-warning); }
 .upcoming h2 { margin: 0 0 6px; font-size: 0.95rem; }

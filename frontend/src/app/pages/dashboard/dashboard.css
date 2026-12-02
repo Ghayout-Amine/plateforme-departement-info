@@ -440,6 +440,14 @@
   grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
 }
 
+.apps-grid > *,
+.apps-figure,
+.apps-steps,
+.apps-steps li,
+.apps-steps .item-main {
+  min-width: 0;
+}
+
 .apps-figures {
   display: grid;
   gap: 10px;
@@ -483,7 +491,7 @@ a.apps-figure:hover {
   font-weight: 700;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .apps-grid,
   .apps-grid.two {
     grid-template-columns: 1fr;

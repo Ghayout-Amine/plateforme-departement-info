@@ -376,13 +376,16 @@ export class Dashboard implements OnInit {
   });
 
   readonly barTitle = computed(() => {
-    if (this.isManager()) return 'Répartition des inscriptions & examens';
-    if (this.isTeacher()) return 'Examens à venir par type';
+    if (this.isManager()) return 'Inscriptions par filière & ressources';
+    if (this.isTeacher()) {
+      return this.examens().length > 0 ? 'Examens à venir par type' : 'Offre de formation & annonces';
+    }
     return 'Notes par module (sur 20)';
   });
 
   readonly barMetrics = computed<BarMetric[]>(() => {
     if (this.isManager()) {
+      const bars: BarMetric[] = [];
       const enr = this.enrollments();
       if (enr.length > 0) {
         const byFiliere = new Map<string, number>();
@@ -391,17 +394,26 @@ export class Dashboard implements OnInit {
           byFiliere.set(key, (byFiliere.get(key) ?? 0) + 1);
         }
         const max = Math.max(...Array.from(byFiliere.values()), 1);
-        return Array.from(byFiliere.entries()).map(([label, count]) => ({
-          label,
-          valueText: `${count} étudiant${count > 1 ? 's' : ''}`,
-          percent: Math.round((count / max) * 100),
-          color: '#1e3a8a',
-        }));
+        for (const [label, count] of byFiliere.entries()) {
+          bars.push({
+            label,
+            valueText: `${count} étudiant${count > 1 ? 's' : ''}`,
+            percent: Math.round((count / max) * 100),
+            color: '#1e3a8a',
+          });
+        }
       }
+      const teachersCount = this.stats()?.totalEnseignants ?? 0;
       const roomsRatio = this.totalRoomsCount() > 0
         ? Math.round((this.activeRoomsCount() / this.totalRoomsCount()) * 100)
         : 0;
-      return [
+      bars.push(
+        {
+          label: 'Enseignants',
+          valueText: String(teachersCount),
+          percent: teachersCount > 0 ? Math.min(100, teachersCount * 10) : 0,
+          color: '#3b66d4',
+        },
         {
           label: 'Salles actives',
           valueText: `${this.activeRoomsCount()} / ${this.totalRoomsCount()}`,
@@ -411,30 +423,47 @@ export class Dashboard implements OnInit {
         {
           label: 'Groupes constitués',
           valueText: String(this.groupsCount()),
-          percent: this.groupsCount() > 0 ? 100 : 0,
+          percent: this.groupsCount() > 0 ? Math.min(100, this.groupsCount() * 20) : 0,
           color: '#1e3a8a',
         },
         {
-          label: 'Examens programmés',
+          label: 'Examens à venir',
           valueText: String(this.examens().length),
           percent: this.examens().length > 0 ? Math.min(100, this.examens().length * 15) : 0,
           color: '#475569',
         },
-      ];
+      );
+      return bars;
     }
 
     if (this.isTeacher()) {
       const ex = this.examens();
-      const total = Math.max(ex.length, 1);
-      return (['CC', 'TP', 'FINAL', 'RATTRAPAGE'] as const).map(type => {
-        const count = ex.filter(e => e.examType === type).length;
-        return {
-          label: EXAM_TYPE_LABELS[type],
-          valueText: String(count),
-          percent: ex.length ? Math.round((count / total) * 100) : 0,
-          color: type === 'FINAL' ? '#1e3a8a' : type === 'RATTRAPAGE' ? '#b45309' : '#0f766e',
-        };
-      });
+      if (ex.length > 0) {
+        const total = ex.length;
+        return (['CC', 'TP', 'FINAL', 'RATTRAPAGE'] as const).map(type => {
+          const count = ex.filter(e => e.examType === type).length;
+          return {
+            label: EXAM_TYPE_LABELS[type],
+            valueText: String(count),
+            percent: Math.round((count / total) * 100),
+            color: type === 'FINAL' ? '#1e3a8a' : type === 'RATTRAPAGE' ? '#b45309' : '#0f766e',
+          };
+        });
+      }
+      const s = this.stats();
+      const raw = [
+        { label: 'Modules du département', count: s?.totalModules ?? 0, color: '#1e3a8a' },
+        { label: 'Filières actives', count: s?.totalFilieres ?? 0, color: '#0f766e' },
+        { label: 'Étudiants inscrits', count: s?.totalEtudiants ?? 0, color: '#3b66d4' },
+        { label: 'Annonces publiées', count: this.announcements().length, color: '#b45309' },
+      ];
+      const max = Math.max(...raw.map(r => r.count), 1);
+      return raw.map(r => ({
+        label: r.label,
+        valueText: String(r.count),
+        percent: r.count > 0 ? Math.round((r.count / max) * 100) : 0,
+        color: r.color,
+      }));
     }
 
     const mods = this.releve()?.modules ?? [];
@@ -539,9 +568,9 @@ export class Dashboard implements OnInit {
     });
   }
 
-  /** PGDI2026-102 : KPI serveur (candidatures de stage). Une réponse inattendue est ignorée. */
+  /** PGDI2026-102 : KPI serveur (GET /api/dashboard/stats). Une réponse inattendue est ignorée. */
   private loadServerStats(): void {
-    if (!this.isManager() && !this.isStudent()) return;
+    if (!this.auth.isLoggedIn()) return;
     this.dashboardStatsService.getStats()
       .pipe(catchError(() => of(null)))
       .subscribe(res => this.serverStats.set(res && !Array.isArray(res) && Array.isArray(res.kpis) ? res : null));

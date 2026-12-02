@@ -104,7 +104,8 @@
     </div>
 
     <!-- PGDI2026-102 : candidatures de stage (indicateurs de GET /api/dashboard/stats) -->
-    @if (serverStats(); as ss) {
+    @if (isManager() || isStudent()) {
+      @if (serverStats(); as ss) {
       <article class="panel apps-panel">
         <div class="panel-head">
           <h2>{{ isStudent() ? 'Mes candidatures de stage' : 'Candidatures de stage des étudiants' }}</h2>
@@ -175,6 +176,7 @@
           }
         </div>
       </article>
+      }
     }
 
     <!-- Listes opérationnelles -->

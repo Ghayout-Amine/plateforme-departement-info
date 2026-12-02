@@ -67,7 +67,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
 export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
   TO_REVIEW: '#64748b',
   SENT: '#2455d6',
-  INTERVIEW: '#7c3aed',
+  INTERVIEW: '#b45309',
   OFFER_RECEIVED: '#0f766e',
   ACCEPTED: '#059669',
   REJECTED: '#dc2626',
