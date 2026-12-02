@@ -1,12 +1,14 @@
 package ma.ump.deptinfo.backend.repositories;
 
 import ma.ump.deptinfo.backend.entities.Enrollment;
+import ma.ump.deptinfo.backend.entities.EnrollmentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
@@ -31,5 +33,10 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     List<Enrollment> search(@Param("academicYearId") Long academicYearId,
                             @Param("filiereId") Long filiereId,
                             @Param("groupeId") Long groupeId);
+
+    @Query("select distinct e.filiere.id from Enrollment e where e.student.id = :studentId "
+            + "and e.academicYear.current = true and e.status in :statuses")
+    List<Long> findCurrentFiliereIds(@Param("studentId") Long studentId,
+                                    @Param("statuses") Collection<EnrollmentStatus> statuses);
 
 }

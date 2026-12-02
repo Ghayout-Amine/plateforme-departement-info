@@ -12,6 +12,8 @@ public interface ModuleCoursRepository extends JpaRepository<ModuleCours, Long> 
 
     List<ModuleCours> findByFiliereId(Long filiereId);
 
+    List<ModuleCours> findByEnseignantId(Long teacherUserId);
+
        boolean existsByFiliereId(Long filiereId);
 
     List<ModuleCours> findByFiliereIdAndSemestre(
