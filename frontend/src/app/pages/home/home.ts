@@ -2,6 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StatsService } from '../../services/stats.service';
 import { Stats } from '../../models/stats.model';
+import { JobOfferService } from '../../services/job-offer.service';
+import { AuthService } from '../../services/auth.service';
+import { JobOffer } from '../../models/job-offer.model';
+import { relativeDate } from '../stages/offres-externes/offres-externes.utils';
 
 interface Actualite {
   date: string;
@@ -17,10 +21,18 @@ interface Actualite {
 })
 export class Home {
   private readonly statsService = inject(StatsService);
+  private readonly jobOfferService = inject(JobOfferService);
+  protected readonly auth = inject(AuthService);
+  readonly relativeDate = relativeDate;
 
   // Chiffres réels lus dans la base via GET /api/stats ; null tant que la réponse n'est pas arrivée
   readonly stats = signal<Stats | null>(null);
   readonly statsError = signal(false);
+
+  // PGDI2026-102 (US56) : aperçu public des dernières offres de stage IT (sans lien : connexion requise pour postuler)
+  readonly offers = signal<JobOffer[]>([]);
+  readonly offersLoading = signal(true);
+  readonly offersError = signal(false);
 
   readonly actualites: Actualite[] = [
     {
@@ -45,5 +57,20 @@ export class Home {
       next: (data) => this.stats.set(data),
       error: () => this.statsError.set(true),
     });
+    this.jobOfferService.preview(6).subscribe({
+      next: (list) => {
+        this.offers.set(list);
+        this.offersLoading.set(false);
+      },
+      error: () => {
+        this.offersError.set(true);
+        this.offersLoading.set(false);
+      },
+    });
+  }
+
+  /** Les offres d'exemple (aucune clé d'API côté serveur) sont signalées comme telles. */
+  isExample(offer: JobOffer): boolean {
+    return offer.source === 'Exemple';
   }
 }

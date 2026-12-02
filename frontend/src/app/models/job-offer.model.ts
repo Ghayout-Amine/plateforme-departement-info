@@ -4,7 +4,7 @@ export interface JobOffer {
   title: string;
   company: string;
   location: string;
-  url: string;
+  url: string | null; // null dans l'aperçu public (/apercu)
   snippet: string;
   source: 'Jooble' | 'JSearch' | 'Exemple' | string;
   postedDate: string; // AAAA-MM-JJ ou ''

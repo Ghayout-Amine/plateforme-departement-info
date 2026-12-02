@@ -423,3 +423,77 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* PGDI2026-102 : panneau « candidatures de stage » */
+.apps-panel {
+  margin-bottom: 20px;
+}
+
+.apps-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.apps-grid.two {
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+}
+
+.apps-grid > *,
+.apps-figure,
+.apps-steps,
+.apps-steps li,
+.apps-steps .item-main {
+  min-width: 0;
+}
+
+.apps-figures {
+  display: grid;
+  gap: 10px;
+}
+
+.apps-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f2;
+  border-radius: 12px;
+  background: #f8fafd;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.apps-figure:hover {
+  border-color: #2455d6;
+}
+
+.apps-figure strong {
+  color: #14264b;
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.apps-figure span {
+  color: #14264b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.apps-figure small {
+  color: #5d6b82;
+  font-size: 12px;
+}
+
+.apps-panel .empty-msg a {
+  color: #2455d6;
+  font-weight: 700;
+}
+
+@media (max-width: 1120px) {
+  .apps-grid,
+  .apps-grid.two {
+    grid-template-columns: 1fr;
+  }
+}

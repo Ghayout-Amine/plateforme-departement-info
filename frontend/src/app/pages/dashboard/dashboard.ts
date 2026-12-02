@@ -15,6 +15,13 @@ import { SalleService } from '../../services/salle.service';
 import { GroupeService } from '../../services/groupe.service';
 import { EnrollmentService } from '../../services/enrollment.service';
 import { FiliereService } from '../../services/filiere.service';
+import { DashboardStatsService } from '../../services/dashboard-stats.service';
+import { DashboardStats } from '../../models/dashboard-stats.model';
+import {
+  APPLICATION_STATUS_COLORS,
+  APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUSES,
+} from '../../models/application-tracking.model';
 import { Stats } from '../../models/stats.model';
 import { Announcement, PRIORITY_LABELS } from '../../models/actualite.model';
 import { Internship, INTERNSHIP_STATUS_LABELS } from '../../models/internship.model';
@@ -82,6 +89,7 @@ export class Dashboard implements OnInit {
   private readonly groupeService = inject(GroupeService);
   private readonly enrollmentService = inject(EnrollmentService);
   private readonly filiereService = inject(FiliereService);
+  private readonly dashboardStatsService = inject(DashboardStatsService);
 
   readonly priorityLabels = PRIORITY_LABELS;
   readonly internshipStatusLabels = INTERNSHIP_STATUS_LABELS;
@@ -106,6 +114,39 @@ export class Dashboard implements OnInit {
   readonly enrollments = signal<Enrollment[]>([]);
   readonly filiereCountFromApi = signal(0);
   readonly unreadContactsCount = signal(0);
+
+  // PGDI2026-102 : indicateurs agrégés par le serveur (GET /api/dashboard/stats), chargés à part
+  // pour ne jamais bloquer le reste du tableau de bord si l'appel échoue.
+  readonly serverStats = signal<DashboardStats | null>(null);
+  readonly applicationStatusLabels = APPLICATION_STATUS_LABELS;
+  readonly applicationStatusColors = APPLICATION_STATUS_COLORS;
+
+  /** Barres « candidatures par état » (étudiant : les siennes ; manager : celles de tous les étudiants). */
+  readonly applicationBars = computed<BarMetric[]>(() => {
+    const byStatus = this.serverStats()?.applicationsByStatus ?? {};
+    const total = APPLICATION_STATUSES.reduce((sum, st) => sum + (byStatus[st] ?? 0), 0);
+    if (!total) return [];
+    // barres proportionnelles à l'état le plus fréquent (plus lisible qu'un % du total)
+    const max = Math.max(...APPLICATION_STATUSES.map(st => byStatus[st] ?? 0));
+    return APPLICATION_STATUSES
+      .filter(st => (byStatus[st] ?? 0) > 0)
+      .map(st => ({
+        label: APPLICATION_STATUS_LABELS[st],
+        valueText: String(byStatus[st]),
+        percent: Math.round(((byStatus[st] ?? 0) / max) * 100),
+        color: APPLICATION_STATUS_COLORS[st],
+      }));
+  });
+
+  readonly applicationsTotal = computed(() => {
+    const byStatus = this.serverStats()?.applicationsByStatus ?? {};
+    return Object.values(byStatus).reduce((sum, n) => sum + (n ?? 0), 0);
+  });
+
+  readonly applicationKpis = computed(() =>
+    (this.serverStats()?.kpis ?? []).filter(k => ['favorites', 'applications'].includes(k.key)));
+
+  readonly upcomingApplicationSteps = computed(() => (this.serverStats()?.upcomingSteps ?? []).slice(0, 4));
 
   readonly role = computed(() => this.auth.currentRole() ?? '');
   readonly isManager = computed(() => ['ADMIN', 'CHEF_DEPARTEMENT'].includes(this.role()));
@@ -142,6 +183,7 @@ export class Dashboard implements OnInit {
       { label: 'Mes absences', route: '/absences', primary: false },
       { label: 'Mon stage / PFE', route: '/stages', primary: false },
       { label: 'Offres de stage', route: '/stages/offres', primary: false },
+      { label: 'Mes candidatures', route: '/stages/candidatures', primary: false },
     ];
   });
 
@@ -334,13 +376,16 @@ export class Dashboard implements OnInit {
   });
 
   readonly barTitle = computed(() => {
-    if (this.isManager()) return 'Répartition des inscriptions & examens';
-    if (this.isTeacher()) return 'Examens à venir par type';
+    if (this.isManager()) return 'Inscriptions par filière & ressources';
+    if (this.isTeacher()) {
+      return this.examens().length > 0 ? 'Examens à venir par type' : 'Offre de formation & annonces';
+    }
     return 'Notes par module (sur 20)';
   });
 
   readonly barMetrics = computed<BarMetric[]>(() => {
     if (this.isManager()) {
+      const bars: BarMetric[] = [];
       const enr = this.enrollments();
       if (enr.length > 0) {
         const byFiliere = new Map<string, number>();
@@ -349,17 +394,26 @@ export class Dashboard implements OnInit {
           byFiliere.set(key, (byFiliere.get(key) ?? 0) + 1);
         }
         const max = Math.max(...Array.from(byFiliere.values()), 1);
-        return Array.from(byFiliere.entries()).map(([label, count]) => ({
-          label,
-          valueText: `${count} étudiant${count > 1 ? 's' : ''}`,
-          percent: Math.round((count / max) * 100),
-          color: '#1e3a8a',
-        }));
+        for (const [label, count] of byFiliere.entries()) {
+          bars.push({
+            label,
+            valueText: `${count} étudiant${count > 1 ? 's' : ''}`,
+            percent: Math.round((count / max) * 100),
+            color: '#1e3a8a',
+          });
+        }
       }
+      const teachersCount = this.stats()?.totalEnseignants ?? 0;
       const roomsRatio = this.totalRoomsCount() > 0
         ? Math.round((this.activeRoomsCount() / this.totalRoomsCount()) * 100)
         : 0;
-      return [
+      bars.push(
+        {
+          label: 'Enseignants',
+          valueText: String(teachersCount),
+          percent: teachersCount > 0 ? Math.min(100, teachersCount * 10) : 0,
+          color: '#3b66d4',
+        },
         {
           label: 'Salles actives',
           valueText: `${this.activeRoomsCount()} / ${this.totalRoomsCount()}`,
@@ -369,30 +423,47 @@ export class Dashboard implements OnInit {
         {
           label: 'Groupes constitués',
           valueText: String(this.groupsCount()),
-          percent: this.groupsCount() > 0 ? 100 : 0,
+          percent: this.groupsCount() > 0 ? Math.min(100, this.groupsCount() * 20) : 0,
           color: '#1e3a8a',
         },
         {
-          label: 'Examens programmés',
+          label: 'Examens à venir',
           valueText: String(this.examens().length),
           percent: this.examens().length > 0 ? Math.min(100, this.examens().length * 15) : 0,
           color: '#475569',
         },
-      ];
+      );
+      return bars;
     }
 
     if (this.isTeacher()) {
       const ex = this.examens();
-      const total = Math.max(ex.length, 1);
-      return (['CC', 'TP', 'FINAL', 'RATTRAPAGE'] as const).map(type => {
-        const count = ex.filter(e => e.examType === type).length;
-        return {
-          label: EXAM_TYPE_LABELS[type],
-          valueText: String(count),
-          percent: ex.length ? Math.round((count / total) * 100) : 0,
-          color: type === 'FINAL' ? '#1e3a8a' : type === 'RATTRAPAGE' ? '#b45309' : '#0f766e',
-        };
-      });
+      if (ex.length > 0) {
+        const total = ex.length;
+        return (['CC', 'TP', 'FINAL', 'RATTRAPAGE'] as const).map(type => {
+          const count = ex.filter(e => e.examType === type).length;
+          return {
+            label: EXAM_TYPE_LABELS[type],
+            valueText: String(count),
+            percent: Math.round((count / total) * 100),
+            color: type === 'FINAL' ? '#1e3a8a' : type === 'RATTRAPAGE' ? '#b45309' : '#0f766e',
+          };
+        });
+      }
+      const s = this.stats();
+      const raw = [
+        { label: 'Modules du département', count: s?.totalModules ?? 0, color: '#1e3a8a' },
+        { label: 'Filières actives', count: s?.totalFilieres ?? 0, color: '#0f766e' },
+        { label: 'Étudiants inscrits', count: s?.totalEtudiants ?? 0, color: '#3b66d4' },
+        { label: 'Annonces publiées', count: this.announcements().length, color: '#b45309' },
+      ];
+      const max = Math.max(...raw.map(r => r.count), 1);
+      return raw.map(r => ({
+        label: r.label,
+        valueText: String(r.count),
+        percent: r.count > 0 ? Math.round((r.count / max) * 100) : 0,
+        color: r.color,
+      }));
     }
 
     const mods = this.releve()?.modules ?? [];
@@ -426,6 +497,7 @@ export class Dashboard implements OnInit {
 
   loadDashboard(): void {
     this.loading.set(true);
+    this.loadServerStats();
     const common$ = {
       stats: this.statsService.getStats().pipe(catchError(() => of(null))),
       announcements: this.actualiteService.getAnnouncements().pipe(catchError(() => of([] as Announcement[]))),
@@ -494,5 +566,13 @@ export class Dashboard implements OnInit {
       this.examens.set(res.examens);
       this.loading.set(false);
     });
+  }
+
+  /** PGDI2026-102 : KPI serveur (GET /api/dashboard/stats). Une réponse inattendue est ignorée. */
+  private loadServerStats(): void {
+    if (!this.auth.isLoggedIn()) return;
+    this.dashboardStatsService.getStats()
+      .pipe(catchError(() => of(null)))
+      .subscribe(res => this.serverStats.set(res && !Array.isArray(res) && Array.isArray(res.kpis) ? res : null));
   }
 }

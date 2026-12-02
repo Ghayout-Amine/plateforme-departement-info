@@ -80,6 +80,9 @@ export const routes: Routes = [
   { path: 'stages/validation', canActivate: [authGuard],
     loadComponent: () => import('./pages/stages/stages-validation/stages-validation').then(m => m.StagesValidation) },
   // PGDI2026-93 : recherche des offres de stage externes (Jooble / JSearch, PGDI2026-86)
+  // PGDI2026-102 (US67) : favoris et suivi des candidatures de l'étudiant
+  { path: 'stages/candidatures', canActivate: [authGuard],
+    loadComponent: () => import('./pages/stages/candidatures/candidatures').then(m => m.Candidatures) },
   { path: 'stages/offres', canActivate: [authGuard],
     loadComponent: () => import('./pages/stages/offres-externes/offres-externes').then(m => m.OffresExternes) },
   { path: 'stages', canActivate: [authGuard],

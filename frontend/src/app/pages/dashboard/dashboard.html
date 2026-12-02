@@ -103,6 +103,82 @@
       </article>
     </div>
 
+    <!-- PGDI2026-102 : candidatures de stage (indicateurs de GET /api/dashboard/stats) -->
+    @if (isManager() || isStudent()) {
+      @if (serverStats(); as ss) {
+      <article class="panel apps-panel">
+        <div class="panel-head">
+          <h2>{{ isStudent() ? 'Mes candidatures de stage' : 'Candidatures de stage des étudiants' }}</h2>
+          <a [routerLink]="isStudent() ? '/stages/candidatures' : '/stages/validation'" class="panel-link">
+            {{ isStudent() ? 'Gérer mes candidatures →' : 'Stages & PFE →' }}
+          </a>
+        </div>
+        <div class="apps-grid" [class.two]="!isStudent()">
+          <div class="apps-figures">
+            @if (isStudent()) {
+              @for (k of applicationKpis(); track k.key) {
+                <a [routerLink]="k.route" class="apps-figure">
+                  <strong>{{ k.value }}</strong>
+                  <span>{{ k.label }}</span>
+                  <small>{{ k.sub }}</small>
+                </a>
+              }
+            } @else {
+              <div class="apps-figure">
+                <strong>{{ applicationsTotal() }}</strong>
+                <span>Offres suivies</span>
+                <small>favoris et candidatures confondus</small>
+              </div>
+              <div class="apps-figure">
+                <strong>{{ ss.studentsTrackingOffers }}</strong>
+                <span>Étudiant(s) actif(s)</span>
+                <small>suivent au moins une offre</small>
+              </div>
+            }
+          </div>
+
+          @if (applicationBars().length === 0) {
+            <p class="empty-msg">
+              @if (isStudent()) {
+                Aucune offre suivie pour l’instant. <a routerLink="/stages/offres">Parcourir les offres de stage</a> et cliquez sur ☆ pour les garder.
+              } @else {
+                Aucun étudiant ne suit encore d’offre de stage.
+              }
+            </p>
+          } @else {
+            <div class="bars-list">
+              @for (bar of applicationBars(); track bar.label) {
+                <div class="bar-item">
+                  <div class="bar-meta">
+                    <span class="bar-label">{{ bar.label }}</span>
+                    <strong>{{ bar.valueText }}</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (isStudent() && upcomingApplicationSteps().length) {
+            <ul class="item-list apps-steps">
+              @for (t of upcomingApplicationSteps(); track t.id) {
+                <li>
+                  <div class="item-main">
+                    <strong>{{ t.title }}</strong>
+                    <span>{{ t.company }} · prochaine étape le {{ shortDate(t.nextStepAt!) }}</span>
+                  </div>
+                  <span class="pill" [style.color]="applicationStatusColors[t.status]">{{ applicationStatusLabels[t.status] }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </article>
+      }
+    }
+
     <!-- Listes opérationnelles -->
     <div class="lists-grid">
       @if (isManager()) {

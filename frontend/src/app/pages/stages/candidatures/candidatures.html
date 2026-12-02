@@ -1,0 +1,167 @@
+<section class="cand-page">
+  <header class="cand-hero">
+    <div>
+      <span class="eyebrow">Stages · PFE · Suivi</span>
+      <h1>Mes candidatures</h1>
+      <p>Les offres mises en favori (« À voir ») et l’avancement de chaque candidature, de l’envoi jusqu’à la réponse.</p>
+    </div>
+    @if (isStudent()) {
+      <div class="hero-actions">
+        <a routerLink="/stages/offres" class="btn ghost">Rechercher des offres</a>
+        <button type="button" class="btn primary" (click)="toggleForm()" [attr.aria-expanded]="showForm()">
+          {{ showForm() ? 'Fermer' : '+ Ajouter une candidature' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (!isStudent()) {
+    <div class="card empty">
+      <p>Le suivi des candidatures est réservé aux comptes <strong>étudiant</strong>.</p>
+      <a routerLink="/dashboard" class="btn ghost">Retour au tableau de bord</a>
+    </div>
+  } @else {
+    @if (showForm()) {
+      <form class="card manual" (ngSubmit)="submitManual()" #f="ngForm">
+        <h2>Candidature trouvée ailleurs (LinkedIn, salon, candidature spontanée…)</h2>
+        <div class="grid">
+          <label class="wide">Intitulé du stage *
+            <input name="title" [(ngModel)]="form.title" required maxlength="255" placeholder="ex. Stage PFE développeur Java" />
+          </label>
+          <label>Entreprise
+            <input name="company" [(ngModel)]="form.company" maxlength="200" />
+          </label>
+          <label>Ville ou pays
+            <input name="location" [(ngModel)]="form.location" maxlength="150" />
+          </label>
+          <label class="wide">Lien de l’offre
+            <input name="url" type="url" [(ngModel)]="form.url" maxlength="700" placeholder="https://…" />
+          </label>
+          <label>État
+            <select name="status" [(ngModel)]="form.status">
+              @for (s of statuses; track s) { <option [value]="s">{{ labels[s] }}</option> }
+            </select>
+          </label>
+          <label class="wide">Notes
+            <textarea name="notes" [(ngModel)]="form.notes" rows="2" maxlength="2000" placeholder="Contact RH, documents envoyés…"></textarea>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn ghost" (click)="toggleForm()">Annuler</button>
+          <button type="submit" class="btn primary" [disabled]="!form.title.trim() || submitting()">
+            @if (submitting()) { <span class="spinner" aria-hidden="true"></span> } Ajouter
+          </button>
+        </div>
+      </form>
+    }
+
+    <!-- Pipeline : un compteur par état, cliquable pour filtrer -->
+    <nav class="pipeline" aria-label="Filtrer par état">
+      <button type="button" class="stage all" [class.active]="filter() === 'ALL'" (click)="setFilter('ALL')">
+        <strong>{{ items().length }}</strong><span>Toutes</span>
+      </button>
+      @for (s of statuses; track s) {
+        <button type="button" class="stage" [class.active]="filter() === s" [class.zero]="!counts()[s]"
+                [style.--c]="colors[s]" (click)="setFilter(s)" [attr.aria-pressed]="filter() === s">
+          <strong>{{ counts()[s] }}</strong><span>{{ labels[s] }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="summary">
+      <span><strong>{{ appliedCount() }}</strong> candidature(s) envoyée(s)</span>
+      @if (rate() !== null) { <span>· taux de réponse <strong>{{ rate() }} %</strong></span> }
+      <input type="search" class="search" placeholder="Rechercher (intitulé, entreprise, note…)"
+             [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Rechercher dans mes candidatures" />
+    </div>
+
+    @if (upcoming().length) {
+      <aside class="card upcoming" aria-label="Prochaines étapes">
+        <h2>Prochaines étapes</h2>
+        <ul>
+          @for (t of upcoming(); track t.id) {
+            <li><span class="when">{{ frDate(t.nextStepAt) }} · {{ due(t) }}</span> {{ t.title }} <span class="muted">— {{ t.company }} ({{ labels[t.status] }})</span></li>
+          }
+        </ul>
+      </aside>
+    }
+
+    @if (error()) {
+      <div class="message error">{{ error() }} <button type="button" class="link" (click)="load()">Réessayer</button></div>
+    }
+
+    @if (loading()) {
+      <div class="list" aria-busy="true">
+        @for (i of [1, 2, 3]; track i) { <div class="card skeleton"></div> }
+      </div>
+    } @else if (!error() && !items().length) {
+      <div class="card empty">
+        <p class="big" aria-hidden="true">☆</p>
+        <p>Vous ne suivez encore aucune offre.</p>
+        <p class="muted">Sur la page des offres, cliquez sur <strong>☆ Favori</strong> pour garder une offre « À voir », ou sur <strong>J’ai postulé</strong> après avoir envoyé votre candidature.</p>
+        <a routerLink="/stages/offres" class="btn primary">Voir les offres de stage</a>
+      </div>
+    } @else if (!visible().length && !error()) {
+      <div class="card empty">
+        <p>Aucune offre pour ce filtre.</p>
+        <button type="button" class="link" (click)="filter.set('ALL'); query.set('')">Tout afficher</button>
+      </div>
+    } @else {
+      <div class="list">
+        @for (t of visible(); track t.id) {
+          <article class="card item" [class.busy]="saving() === t.id" [style.--c]="colors[t.status]">
+            <div class="item-head">
+              <div class="item-title">
+                <h3>{{ t.title }}</h3>
+                <p class="meta">
+                  {{ t.company }}
+                  @if (t.location) { · {{ t.location }} }
+                  @if (t.source) { · <span class="src">{{ t.source }}</span> }
+                </p>
+              </div>
+              <label class="status">
+                <span class="sr-only">État de « {{ t.title }} »</span>
+                <select [ngModel]="t.status" (ngModelChange)="changeStatus(t, $event)" [disabled]="saving() === t.id">
+                  @for (s of statuses; track s) { <option [value]="s">{{ labels[s] }}</option> }
+                </select>
+              </label>
+            </div>
+
+            <p class="dates">
+              Ajoutée le {{ frDate(t.createdAt) }}
+              @if (t.appliedAt) { · Postulé le {{ frDate(t.appliedAt) }} }
+              @if (t.postedDate) { · Publiée le {{ frDate(t.postedDate) }} }
+            </p>
+
+            <div class="item-body">
+              <label class="next">Prochaine étape
+                <input type="date" [ngModel]="t.nextStepAt" (change)="changeNextStep(t, $any($event.target).value)" [disabled]="saving() === t.id" />
+                @if (t.nextStepAt) { <span class="due" [class.late]="overdue(t)">{{ due(t) }}</span> }
+              </label>
+              <label class="notes">Notes
+                <textarea rows="2" maxlength="2000" [ngModel]="noteDraft(t)" (ngModelChange)="editNote(t, $event)"
+                          placeholder="Entretien technique, contact, relance…"></textarea>
+              </label>
+            </div>
+
+            <div class="item-foot">
+              @if (noteDirty(t)) {
+                <button type="button" class="btn small primary" (click)="saveNote(t)" [disabled]="saving() === t.id">Enregistrer la note</button>
+              }
+              <span class="spacer"></span>
+              @if (t.url) {
+                <a class="btn small ghost" [href]="t.url" target="_blank" rel="noopener noreferrer">
+                  {{ t.status === 'TO_REVIEW' ? 'Postuler ↗' : 'Voir l’offre ↗' }}
+                </a>
+              }
+              @if (t.status === 'TO_REVIEW') {
+                <button type="button" class="btn small ok" (click)="changeStatus(t, 'SENT')" [disabled]="saving() === t.id">✓ J’ai postulé</button>
+              }
+              <button type="button" class="btn small danger" (click)="remove(t)">Retirer</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

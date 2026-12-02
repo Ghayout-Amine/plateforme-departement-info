@@ -78,6 +78,45 @@
   </div>
 </section>
 
+<!-- PGDI2026-102 (US56) : aperçu public des dernières offres de stage IT -->
+<section class="bloc">
+  <div class="bloc-head row">
+    <div>
+      <span class="eyebrow">STAGES &amp; PFE</span>
+      <h3>Dernières offres de stage en informatique</h3>
+    </div>
+    <a [routerLink]="auth.isLoggedIn() ? '/stages/offres' : '/login'" class="more-link">
+      {{ auth.isLoggedIn() ? 'Toutes les offres ↗' : 'Se connecter pour postuler ↗' }}
+    </a>
+  </div>
+
+  @if (offersLoading()) {
+    <div class="offres-grid" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) { <div class="offre skeleton"></div> }
+    </div>
+  } @else if (offersError() || !offers().length) {
+    <p class="offres-empty">Les offres de stage sont momentanément indisponibles. Consultez-les depuis votre espace étudiant.</p>
+  } @else {
+    <div class="offres-grid">
+      @for (o of offers(); track o.id) {
+        <article class="offre">
+          <div class="offre-top">
+            <span class="offre-src" [class.demo]="isExample(o)">{{ isExample(o) ? 'Exemple' : o.source }}</span>
+            @if (relativeDate(o.postedDate); as when) { <time>{{ when }}</time> }
+          </div>
+          <h4>{{ o.title }}</h4>
+          <p class="offre-meta">{{ o.company || 'Entreprise non précisée' }}@if (o.location) { · {{ o.location }} }</p>
+          @if (o.snippet) { <p class="offre-snippet">{{ o.snippet }}</p> }
+        </article>
+      }
+    </div>
+    <p class="offres-note">
+      Offres récupérées automatiquement (Jooble, JSearch).
+      @if (!auth.isLoggedIn()) { <a routerLink="/login">Connectez-vous</a> pour voir les liens, les enregistrer en favoris et suivre vos candidatures. }
+    </p>
+  }
+</section>
+
 <section class="bloc">
   <div class="bloc-head row">
     <div>

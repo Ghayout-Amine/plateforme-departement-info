@@ -22,7 +22,8 @@ export interface NavItem {
     | 'exams'
     | 'briefcase'
     | 'grades'
-    | 'absences';
+    | 'absences'
+    | 'star';
   exact?: boolean;
 }
 
@@ -92,7 +93,9 @@ export class Sidebar {
         items: [
           { label: 'Mes notes', route: '/grades', icon: 'grades' },
           { label: 'Mes absences', route: '/absences', icon: 'absences' },
-          { label: 'Mon stage / PFE', route: '/stages', icon: 'stages', exact: true }
+          { label: 'Mon stage / PFE', route: '/stages', icon: 'stages', exact: true },
+          // PGDI2026-102 : favoris et suivi des candidatures
+          { label: 'Mes candidatures', route: '/stages/candidatures', icon: 'star' }
         ]
       });
     }
