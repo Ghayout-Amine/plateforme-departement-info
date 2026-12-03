@@ -117,6 +117,7 @@
   }
 </section>
 
+<!-- PGDI2026-99 : actualités dynamiques (annonces publiées par l'administration) -->
 <section class="bloc">
   <div class="bloc-head row">
     <div>
@@ -125,13 +126,37 @@
     </div>
     <a routerLink="/actualites" class="more-link">Toutes les annonces &amp; veille ↗</a>
   </div>
-  <div class="actualites">
-    @for (a of actualites; track a.titre) {
-      <article class="actu">
-        <time>{{ a.date }}</time>
-        <h4>{{ a.titre }}</h4>
-        <p>{{ a.texte }}</p>
-      </article>
+
+  @if (announcementsLoading()) {
+    <div class="actualites" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) { <div class="actu skeleton"></div> }
+    </div>
+  } @else if (announcementsError()) {
+    <p class="offres-empty">
+      Les annonces sont momentanément indisponibles.
+      <button type="button" class="retry" (click)="loadAnnouncements()">Réessayer</button>
+    </p>
+  } @else if (announcements().length === 0) {
+    <p class="offres-empty">Aucune annonce publiée pour le moment.</p>
+  } @else {
+    @if (featured().length > 0) {
+      <div class="une">
+        <app-announcement-carousel [announcements]="featured()" moreLink="/actualites" />
+      </div>
     }
-  </div>
+    @if (latest().length > 0) {
+      <div class="actualites">
+        @for (a of latest(); track a.id) {
+          <a class="actu" routerLink="/actualites">
+            @if (a.mediaUrl) {
+              <div class="actu-media"><app-announcement-media [announcement]="a" mode="banner" /></div>
+            }
+            <time>{{ a.publishedAt | date: 'dd/MM/yyyy' }}</time>
+            <h4>{{ a.title }}</h4>
+            <p>{{ excerpt(a.content, 140) }}</p>
+          </a>
+        }
+      </div>
+    }
+  }
 </section>

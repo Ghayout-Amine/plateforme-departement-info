@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StatsService } from '../../services/stats.service';
 import { Stats } from '../../models/stats.model';
@@ -6,22 +7,22 @@ import { JobOfferService } from '../../services/job-offer.service';
 import { AuthService } from '../../services/auth.service';
 import { JobOffer } from '../../models/job-offer.model';
 import { relativeDate } from '../stages/offres-externes/offres-externes.utils';
-
-interface Actualite {
-  date: string;
-  titre: string;
-  texte: string;
-}
+import { ActualiteService } from '../../services/actualite.service';
+import { Announcement, PRIORITY_LABELS } from '../../models/actualite.model';
+import { AnnouncementCarousel } from '../../components/announcement-carousel/announcement-carousel';
+import { AnnouncementMedia } from '../../components/announcement-media/announcement-media';
+import { excerpt, featuredAnnouncements } from '../../utils/annonces-media';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe, AnnouncementCarousel, AnnouncementMedia],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home {
   private readonly statsService = inject(StatsService);
   private readonly jobOfferService = inject(JobOfferService);
+  private readonly actualiteService = inject(ActualiteService);
   protected readonly auth = inject(AuthService);
   readonly relativeDate = relativeDate;
 
@@ -34,29 +35,28 @@ export class Home {
   readonly offersLoading = signal(true);
   readonly offersError = signal(false);
 
-  readonly actualites: Actualite[] = [
-    {
-      date: '19 oct. 2026',
-      titre: 'Lancement de la plateforme PGDI',
-      texte: 'Début du Sprint 1 : authentification, filières et modules.',
-    },
-    {
-      date: '28 oct. 2026',
-      titre: 'Connexion sécurisée disponible',
-      texte: 'Les utilisateurs peuvent maintenant se connecter avec leur compte.',
-    },
-    {
-      date: '2 nov. 2026',
-      titre: 'Documentation de l’API en ligne',
-      texte: 'L’API est documentée avec Swagger / OpenAPI.',
-    },
-  ];
+  // PGDI2026-99 : vraies annonces du département (GET /api/actualites/departement), plus de texte codé en dur
+  readonly priorityLabels = PRIORITY_LABELS;
+  readonly excerpt = excerpt;
+  readonly announcements = signal<Announcement[]>([]);
+  readonly announcementsLoading = signal(true);
+  readonly announcementsError = signal(false);
+  readonly featured = computed(() => featuredAnnouncements(this.announcements()));
+  // Les 3 annonces les plus récentes qui ne sont pas déjà dans le carrousel
+  readonly latest = computed(() => {
+    const shown = new Set(this.featured().map(a => a.id));
+    return this.announcements()
+      .filter(a => !shown.has(a.id))
+      .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
+      .slice(0, 3);
+  });
 
   constructor() {
     this.statsService.getStats().subscribe({
       next: (data) => this.stats.set(data),
       error: () => this.statsError.set(true),
     });
+    this.loadAnnouncements();
     this.jobOfferService.preview(6).subscribe({
       next: (list) => {
         this.offers.set(list);
@@ -65,6 +65,21 @@ export class Home {
       error: () => {
         this.offersError.set(true);
         this.offersLoading.set(false);
+      },
+    });
+  }
+
+  loadAnnouncements(): void {
+    this.announcementsLoading.set(true);
+    this.announcementsError.set(false);
+    this.actualiteService.getAnnouncements().subscribe({
+      next: (list) => {
+        this.announcements.set(list);
+        this.announcementsLoading.set(false);
+      },
+      error: () => {
+        this.announcementsError.set(true);
+        this.announcementsLoading.set(false);
       },
     });
   }

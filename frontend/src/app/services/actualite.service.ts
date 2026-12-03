@@ -27,6 +27,17 @@ export class ActualiteService {
     return this.http.patch<Announcement>(`${this.apiUrl}/departement/${id}/epingler`, {});
   }
 
+  // PGDI2026-99 : dépôt d'une image, d'un GIF ou d'une vidéo (multipart, champ "file")
+  uploadMedia(id: number, file: File): Observable<Announcement> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<Announcement>(`${this.apiUrl}/departement/${id}/media`, form);
+  }
+
+  removeMedia(id: number): Observable<Announcement> {
+    return this.http.delete<Announcement>(`${this.apiUrl}/departement/${id}/media`);
+  }
+
   deleteAnnouncement(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/departement/${id}`);
   }

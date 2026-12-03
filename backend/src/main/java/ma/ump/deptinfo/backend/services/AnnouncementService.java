@@ -5,11 +5,15 @@ import ma.ump.deptinfo.backend.dtos.AnnouncementResponseDTO;
 import ma.ump.deptinfo.backend.entities.Announcement;
 import ma.ump.deptinfo.backend.entities.AnnouncementPriority;
 import ma.ump.deptinfo.backend.entities.User;
+import ma.ump.deptinfo.backend.exceptions.BadRequestException;
 import ma.ump.deptinfo.backend.exceptions.ResourceNotFoundException;
 import ma.ump.deptinfo.backend.repositories.AnnouncementRepository;
 import ma.ump.deptinfo.backend.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +22,7 @@ import java.util.List;
  * PGDI2026-89 : annonces officielles du département.
  * Lecture publique ; publication, modification, épinglage et suppression par l'admin
  * ou le chef de département. Les annonces épinglées restent en tête du fil.
+ * PGDI2026-99 : chaque annonce peut porter une image, un GIF ou une vidéo (fichier déposé ou lien http/https).
  */
 @Service
 @Transactional
@@ -25,10 +30,15 @@ public class AnnouncementService {
 
     private final AnnouncementRepository announcementRepository;
     private final UserRepository userRepository;
+    private final AnnouncementMediaStorageService mediaStorage;
 
-    public AnnouncementService(AnnouncementRepository announcementRepository, UserRepository userRepository) {
+    public static final String MEDIA_PATH = "/api/actualites/media/";
+
+    public AnnouncementService(AnnouncementRepository announcementRepository, UserRepository userRepository,
+                               AnnouncementMediaStorageService mediaStorage) {
         this.announcementRepository = announcementRepository;
         this.userRepository = userRepository;
+        this.mediaStorage = mediaStorage;
     }
 
     @Transactional(readOnly = true)
@@ -51,6 +61,7 @@ public class AnnouncementService {
         Announcement announcement = new Announcement();
         announcement.setAuthor(author);
         apply(announcement, dto);
+        applyMedia(announcement, dto);
         if (announcement.getPublishedAt() == null) {
             announcement.setPublishedAt(LocalDateTime.now());
         }
@@ -61,6 +72,7 @@ public class AnnouncementService {
         Announcement announcement = findAnnouncement(id);
         LocalDateTime previousDate = announcement.getPublishedAt();
         apply(announcement, dto);
+        applyMedia(announcement, dto);
         if (announcement.getPublishedAt() == null) {
             announcement.setPublishedAt(previousDate);
         }
@@ -75,7 +87,38 @@ public class AnnouncementService {
     }
 
     public void delete(Long id) {
-        announcementRepository.delete(findAnnouncement(id));
+        Announcement announcement = findAnnouncement(id);
+        String file = announcement.getMediaFile();
+        announcementRepository.delete(announcement);
+        mediaStorage.deleteQuietly(file);
+    }
+
+    // PGDI2026-99 : dépôt d'une image, d'un GIF ou d'une vidéo ; remplace le média précédent
+    public AnnouncementResponseDTO uploadMedia(Long id, MultipartFile file) throws IOException {
+        Announcement announcement = findAnnouncement(id);
+        AnnouncementMediaStorageService.StoredMedia stored = mediaStorage.store(file);
+        String previousFile = announcement.getMediaFile();
+        announcement.setMediaType(stored.type());
+        announcement.setMediaFile(stored.key());
+        announcement.setMediaUrl(null);
+        Announcement saved;
+        try {
+            saved = announcementRepository.save(announcement);
+        } catch (RuntimeException ex) {
+            mediaStorage.deleteQuietly(stored.key());
+            throw ex;
+        }
+        mediaStorage.deleteQuietly(previousFile);
+        return toResponseDTO(saved);
+    }
+
+    public AnnouncementResponseDTO removeMedia(Long id) {
+        Announcement announcement = findAnnouncement(id);
+        String previousFile = announcement.getMediaFile();
+        announcement.clearMedia();
+        Announcement saved = announcementRepository.save(announcement);
+        mediaStorage.deleteQuietly(previousFile);
+        return toResponseDTO(saved);
     }
 
     // ---------- méthodes utilitaires ----------
@@ -86,6 +129,34 @@ public class AnnouncementService {
         announcement.setPriority(dto.getPriority() != null ? dto.getPriority() : AnnouncementPriority.NORMALE);
         announcement.setPinned(dto.isPinned());
         announcement.setPublishedAt(dto.getPublishedAt());
+    }
+
+    /**
+     * Règles média du formulaire :
+     * - removeMedia : on retire le média (lien ou fichier) ;
+     * - mediaUrl renseigné : le lien remplace le média actuel (le fichier éventuel est supprimé) ;
+     * - mediaUrl vide : un fichier déjà déposé est conservé, un ancien lien est retiré.
+     */
+    private void applyMedia(Announcement announcement, AnnouncementRequestDTO dto) {
+        String previousFile = announcement.getMediaFile();
+        boolean hasUrl = dto.getMediaUrl() != null && !dto.getMediaUrl().isBlank();
+
+        if (dto.isRemoveMedia()) {
+            announcement.clearMedia();
+        } else if (hasUrl) {
+            if (dto.getMediaType() == null) {
+                throw new BadRequestException("Précisez le type du média (IMAGE ou VIDEO).");
+            }
+            announcement.setMediaUrl(AnnouncementMediaStorageService.validateExternalUrl(dto.getMediaUrl()));
+            announcement.setMediaType(dto.getMediaType());
+            announcement.setMediaFile(null);
+        } else if (previousFile == null) {
+            announcement.clearMedia();
+        }
+
+        if (previousFile != null && !previousFile.equals(announcement.getMediaFile())) {
+            mediaStorage.deleteQuietly(previousFile);
+        }
     }
 
     private Announcement findAnnouncement(Long id) {
@@ -105,7 +176,10 @@ public class AnnouncementService {
                 a.isPinned(),
                 a.getPublishedAt(),
                 authorName,
-                a.getUpdatedAt()
+                a.getUpdatedAt(),
+                a.getMediaType(),
+                a.getMediaFile() != null ? MEDIA_PATH + a.getMediaFile() : a.getMediaUrl(),
+                a.getMediaFile() != null
         );
     }
 }

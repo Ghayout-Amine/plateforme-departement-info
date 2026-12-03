@@ -1,0 +1,59 @@
+@if (announcements().length > 0) {
+  <section class="carousel" aria-roledescription="carrousel" aria-label="Annonces à la une"
+           (mouseenter)="setHovered(true)" (mouseleave)="setHovered(false)"
+           (focusin)="setHovered(true)" (focusout)="setHovered(false)" (keydown)="onKeydown($event)">
+    <div class="track" aria-live="polite">
+      @for (a of announcements(); track a.id; let i = $index) {
+        <article class="slide" [class.active]="i === index()" [class.has-media]="!!mediaKind(a)"
+                 [class.urgent]="a.priority === 'URGENTE'"
+                 aria-roledescription="diapositive" [attr.aria-label]="(i + 1) + ' sur ' + announcements().length"
+                 [attr.aria-hidden]="i !== index()" [attr.inert]="i !== index() ? '' : null">
+          @if (mediaKind(a)) {
+            <div class="slide-media">
+              <app-announcement-media [announcement]="a" mode="banner" />
+            </div>
+          }
+          <div class="slide-text">
+            <div class="badges">
+              <span class="badge une">À la une</span>
+              @if (a.pinned) { <span class="badge">Épinglée</span> }
+              @if (a.priority !== 'NORMALE') {
+                <span class="badge" [class.badge-urgent]="a.priority === 'URGENTE'">{{ priorityLabels[a.priority] }}</span>
+              }
+            </div>
+            <h3>{{ a.title }}</h3>
+            <p>{{ excerpt(a.content, 170) }}</p>
+            <div class="slide-foot">
+              <time>{{ a.publishedAt | date: 'dd/MM/yyyy' }}</time>
+              @if (moreLink()) {
+                <a [routerLink]="moreLink()" class="more">Lire l’annonce ↗</a>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (announcements().length > 1) {
+      <div class="controls">
+        <button type="button" class="nav" (click)="previous()" aria-label="Annonce précédente">‹</button>
+        <div class="dots">
+          @for (a of announcements(); track a.id; let i = $index) {
+            <button type="button" class="dot" [class.active]="i === index()" (click)="goTo(i)"
+                    [attr.aria-label]="'Afficher l’annonce ' + (i + 1)" [attr.aria-current]="i === index()"></button>
+          }
+        </div>
+        <button type="button" class="nav" (click)="next()" aria-label="Annonce suivante">›</button>
+        @if (!reducedMotion()) {
+          <button type="button" class="nav pause" (click)="togglePause()"
+                  [attr.aria-label]="userPaused() ? 'Reprendre le défilement' : 'Mettre en pause le défilement'">
+            {{ userPaused() ? '▶' : '❚❚' }}
+          </button>
+        }
+      </div>
+      @if (!reducedMotion()) {
+        <div class="progress" aria-hidden="true"><span [style.width.%]="progress()"></span></div>
+      }
+    }
+  </section>
+}

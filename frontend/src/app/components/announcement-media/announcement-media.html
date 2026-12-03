@@ -1,0 +1,28 @@
+@if (kind() && !broken()) {
+  <div class="media" [class.banner]="mode() === 'banner'">
+    @switch (kind()) {
+      @case ('image') {
+        <img [src]="url()" [alt]="announcement().title" loading="lazy" (error)="onError()">
+      }
+      @case ('video') {
+        @if (mode() === 'banner') {
+          <video [src]="url()" autoplay muted loop playsinline preload="metadata" (error)="onError()"
+                 [attr.aria-label]="announcement().title"></video>
+        } @else {
+          <video [src]="url()" controls playsinline preload="metadata" (error)="onError()"
+                 [attr.aria-label]="announcement().title"></video>
+        }
+      }
+      @case ('youtube') {
+        @if (mode() === 'banner') {
+          <img [src]="thumbnail()" [alt]="announcement().title" loading="lazy" (error)="onError()">
+          <span class="play" aria-hidden="true">▶</span>
+        } @else {
+          <iframe [src]="embedUrl()" [title]="'Vidéo : ' + announcement().title" loading="lazy"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen
+                  referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        }
+      }
+    }
+  </div>
+}
