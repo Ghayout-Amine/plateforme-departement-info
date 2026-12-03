@@ -61,6 +61,9 @@ export const routes: Routes = [
   // PGDI2026-70 / PGDI2026-71 : notes et absences
   { path: 'grades', component: GradeEntry, canActivate: [authGuard] },
   { path: 'absences', component: AbsenceManagement, canActivate: [authGuard] },
+  // PGDI2026-101 (US34/US35) : ressources pédagogiques par module
+  { path: 'ressources', canActivate: [authGuard],
+    loadComponent: () => import('./pages/ressources/ressources').then(m => m.Ressources) },
 
   // PGDI2026-75 (US36, US49) : emploi du temps et calendrier des examens
   // Chargement à la demande (lazy loading) : ces pages ne grossissent pas le bundle initial

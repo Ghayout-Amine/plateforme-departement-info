@@ -518,12 +518,14 @@ CREATE TABLE resources (
   external_url VARCHAR(500) NULL COMMENT 'Lien externe (si pas de fichier)',
   is_published BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'Visible par les étudiants',
   course_module_id BIGINT NOT NULL COMMENT 'Module concerné',
-  teacher_id BIGINT NOT NULL COMMENT 'Enseignant auteur',
+  teacher_id BIGINT NULL COMMENT 'Enseignant référent du module, si défini',
+  uploaded_by_id BIGINT NOT NULL COMMENT 'Utilisateur ayant déposé la ressource',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Date de création',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Dernière modification',
   PRIMARY KEY (id),
   CONSTRAINT fk_resources_course_module_id FOREIGN KEY (course_module_id) REFERENCES course_modules (id) ON DELETE RESTRICT,
   CONSTRAINT fk_resources_teacher_id FOREIGN KEY (teacher_id) REFERENCES teachers (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_resources_uploaded_by_id FOREIGN KEY (uploaded_by_id) REFERENCES users (id) ON DELETE RESTRICT,
   CONSTRAINT ck_resources_resource_type CHECK (resource_type IN ('COURSE', 'TD', 'TP', 'EXAM_ARCHIVE', 'VIDEO', 'LINK', 'OTHER')),
   CONSTRAINT ck_resource_source CHECK (file_path IS NOT NULL OR external_url IS NOT NULL)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Ressource pédagogique (cours, TD, TP, archive d''examen, lien).';

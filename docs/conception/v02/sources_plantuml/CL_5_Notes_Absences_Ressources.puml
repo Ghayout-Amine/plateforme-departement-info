@@ -47,6 +47,7 @@ class Examen <<réf>>
 class Planning <<réf>>
 class Student <<réf>>
 class Teacher <<réf>>
+class User <<réf>>
 Student "1" -- "0..*" Grade : obtient
 Examen "1" -- "0..*" Grade : donne lieu à
 Teacher "0..1" -- "0..*" Grade : saisit
@@ -55,6 +56,7 @@ Planning "1" -- "0..*" Absence : donne lieu à
 Teacher "0..1" -- "0..*" Absence : enregistre
 CourseModule "1" -- "0..*" Resource : possède
 Teacher "1" -- "0..*" Resource : publie
+User "1" -- "0..*" Resource : dépose
 note as N1
   Les entités héritent de BaseEntity (@MappedSuperclass : createdAt, updatedAt).
   Méthodes affichées = méthodes métier principales (proposées).

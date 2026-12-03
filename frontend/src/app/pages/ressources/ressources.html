@@ -1,0 +1,120 @@
+<section class="resources-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">Pédagogie</span>
+      <h1>Ressources pédagogiques</h1>
+      <p>Supports de cours, travaux pratiques et documents de vos modules.</p>
+    </div>
+  </header>
+
+  @if (canManage) {
+    <section class="panel upload-panel" aria-labelledby="upload-title">
+      <div class="panel-heading">
+        <div><span class="eyebrow">Espace enseignant</span><h2 id="upload-title">Publier une ressource</h2></div>
+      </div>
+      @if (modules().length === 0) {
+        <p class="empty-note">Aucun module n’est actuellement attribué à votre compte.</p>
+      } @else {
+        <form class="resource-form" (ngSubmit)="submit()">
+          <label><span class="field-label">Titre <span aria-hidden="true">*</span></span>
+            <input name="title" [(ngModel)]="form.title" maxlength="200" required placeholder="Ex. Introduction aux algorithmes">
+          </label>
+          <label><span class="field-label">Module <span aria-hidden="true">*</span></span>
+            <select name="moduleId" [(ngModel)]="form.moduleId" required>
+              @for (module of modules(); track module.id) { <option [ngValue]="module.id">{{ module.code }} · {{ module.nom }}</option> }
+            </select>
+          </label>
+          <label><span class="field-label">Type <span aria-hidden="true">*</span></span>
+            <select name="type" [(ngModel)]="form.type" required>
+              @for (type of types; track type) { <option [ngValue]="type">{{ label(type) }}</option> }
+            </select>
+          </label>
+          <label class="visibility"><input type="checkbox" name="published" [(ngModel)]="form.published"> Visible aux étudiants inscrits</label>
+          <label class="wide">Description
+            <textarea name="description" [(ngModel)]="form.description" maxlength="4000" rows="3" placeholder="Quelques mots sur le contenu"></textarea>
+          </label>
+          @if (needsFile) {
+            <label class="wide"><span class="field-label">Fichier <span aria-hidden="true">*</span></span>
+              <input #fileInput type="file" name="file" accept=".pdf,.zip,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" (change)="onFileChange($event)" [required]="needsFile">
+              <small>PDF, ZIP, Word, PowerPoint, Excel ou texte · 5 Mo maximum</small>
+              @if (file(); as selected) { <small class="selected-file">{{ selected.name }} · {{ formatBytes(selected.size) }}</small> }
+            </label>
+          } @else {
+            <label class="wide"><span class="field-label">Lien HTTP(S) <span aria-hidden="true">*</span></span>
+              <input type="url" name="externalUrl" [(ngModel)]="form.externalUrl" maxlength="500" placeholder="https://…" [required]="!needsFile">
+            </label>
+          }
+          <div class="form-actions">
+            <button class="primary-btn" type="submit" [disabled]="submitting() || modules().length === 0">{{ submitting() ? 'Publication…' : 'Publier la ressource' }}</button>
+          </div>
+        </form>
+      }
+    </section>
+  }
+
+  <section class="panel list-panel" aria-labelledby="list-title">
+    <div class="panel-heading list-heading">
+      <div><span class="eyebrow">Bibliothèque</span><h2 id="list-title">Documents disponibles</h2></div>
+      <div class="filters">
+        <label>Module
+          <select [ngModel]="moduleFilter" (ngModelChange)="moduleFilter = $event; load()">
+            <option [ngValue]="null">Tous les modules</option>
+            @for (module of modules(); track module.id) { <option [ngValue]="module.id">{{ module.code }} · {{ module.nom }}</option> }
+          </select>
+        </label>
+        <label>Type
+          <select [ngModel]="typeFilter" (ngModelChange)="typeFilter = $event; load()">
+            <option [ngValue]="null">Tous les types</option>
+            @for (type of types; track type) { <option [ngValue]="type">{{ label(type) }}</option> }
+          </select>
+        </label>
+      </div>
+    </div>
+
+    @if (error()) { <p class="error-state" role="alert">{{ error() }}</p> }
+    @if (loading()) { <div class="loading-state" role="status">Chargement des ressources…</div> }
+    @else if (items().length === 0) { <div class="empty-state"><span aria-hidden="true">▤</span><h3>Aucune ressource à afficher</h3><p>Les documents publiés pour vos modules apparaîtront ici.</p></div> }
+    @else {
+      <div class="resource-list">
+        @for (item of items(); track item.id) {
+          <article class="resource-card">
+            <div class="resource-main">
+              <div class="resource-meta"><span class="type-badge">{{ label(item.type) }}</span><span>{{ item.moduleCode }} · {{ item.moduleName }}</span></div>
+              @if (editingId() === item.id) {
+                <div class="edit-fields">
+                  <input aria-label="Titre de la ressource" [(ngModel)]="editForm.title" maxlength="200">
+                  <textarea aria-label="Description de la ressource" [(ngModel)]="editForm.description" maxlength="4000" rows="2"></textarea>
+                  <select aria-label="Type de ressource" [(ngModel)]="editForm.type">
+                    @for (type of types; track type) { <option [ngValue]="type">{{ label(type) }}</option> }
+                  </select>
+                  <label class="visibility"><input type="checkbox" [(ngModel)]="editForm.published"> Visible aux étudiants</label>
+                </div>
+              } @else {
+                <h3>{{ item.title }}</h3>
+                @if (item.description) { <p class="description">{{ item.description }}</p> }
+              }
+              <div class="resource-details"><span>{{ item.fileName || 'Lien externe' }}</span>@if (item.fileSize !== null) { <span>{{ formatBytes(item.fileSize) }}</span> }<span>{{ item.authorName }}</span><span>{{ item.createdAt | date:'dd/MM/yyyy' }}</span></div>
+              @if (canManage && !item.published) { <span class="draft-badge">Non visible aux étudiants</span> }
+            </div>
+            <div class="resource-actions">
+              @if (item.externalUrl) {
+                <a class="secondary-btn" [href]="item.externalUrl" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>
+              } @else {
+                <button class="secondary-btn" type="button" (click)="download(item)">Télécharger</button>
+              }
+              @if (item.manageable) {
+                @if (editingId() === item.id) {
+                  <button class="text-btn" type="button" (click)="saveEdit(item)">Enregistrer</button>
+                  <button class="text-btn" type="button" (click)="editingId.set(null)">Annuler</button>
+                } @else {
+                  <button class="text-btn" type="button" (click)="startEdit(item)">Modifier</button>
+                  <button class="text-btn danger" type="button" (click)="remove(item)">Supprimer</button>
+                }
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</section>
