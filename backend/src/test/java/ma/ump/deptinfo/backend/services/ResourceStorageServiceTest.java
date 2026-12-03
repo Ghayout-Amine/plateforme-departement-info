@@ -45,4 +45,14 @@ class ResourceStorageServiceTest {
         assertThrows(ResourceNotFoundException.class, () -> storage.load("../../secrets.pdf"));
         storage.deleteQuietly("../../secrets.pdf");
     }
+
+    @Test void storesZipArchiveAndRejectsForgedZip() throws Exception {
+        byte[] zip = new byte[]{'P', 'K', 3, 4, 0, 0};
+        var stored = storage.store(new MockMultipartFile("file", "tp_support.zip", "application/zip", zip));
+        assertTrue(stored.key().matches("[0-9a-f-]{36}\\.zip"));
+        assertEquals("application/zip", stored.mediaType());
+        assertArrayEquals(zip, storage.load(stored.key()));
+        assertThrows(BadRequestException.class,
+                () -> storage.store(new MockMultipartFile("file", "fake.zip", "application/zip", "not a zip".getBytes(StandardCharsets.UTF_8))));
+    }
 }

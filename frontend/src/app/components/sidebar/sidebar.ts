@@ -21,6 +21,7 @@ export interface NavItem {
     | 'calendar'
     | 'exams'
     | 'briefcase'
+    | 'resources'
     | 'grades'
     | 'absences'
     | 'star';
@@ -71,7 +72,7 @@ export class Sidebar {
           { label: 'Salles', route: '/salles', icon: 'rooms' },
           { label: 'Groupes', route: '/groupes', icon: 'groups' },
           { label: 'Inscriptions', route: '/inscriptions', icon: 'enrollments' },
-          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'briefcase' },
+          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'resources' },
           { label: 'Stages / PFE', route: '/stages/validation', icon: 'stages' },
           { label: 'Utilisateurs', route: '/admin/users', icon: 'users' }
         ]
@@ -84,7 +85,7 @@ export class Sidebar {
         items: [
           { label: 'Saisie des notes', route: '/grades', icon: 'grades' },
           { label: 'Gestion des absences', route: '/absences', icon: 'absences' },
-          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'briefcase' }
+          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'resources' }
         ]
       });
     }
@@ -95,7 +96,7 @@ export class Sidebar {
         items: [
           { label: 'Mes notes', route: '/grades', icon: 'grades' },
           { label: 'Mes absences', route: '/absences', icon: 'absences' },
-          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'briefcase' },
+          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'resources' },
           { label: 'Mon stage / PFE', route: '/stages', icon: 'stages', exact: true },
           // PGDI2026-102 : favoris et suivi des candidatures
           { label: 'Mes candidatures', route: '/stages/candidatures', icon: 'star' }

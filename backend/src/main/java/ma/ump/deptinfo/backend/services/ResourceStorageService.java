@@ -23,8 +23,10 @@ import java.util.UUID;
 @Service
 public class ResourceStorageService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ResourceStorageService.class);
+    private static final String KEY_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(pdf|zip|doc|docx|ppt|pptx|xls|xlsx|txt)";
     private static final Map<String, String> TYPES = Map.ofEntries(
             Map.entry("pdf", "application/pdf"),
+            Map.entry("zip", "application/zip"),
             Map.entry("doc", "application/msword"),
             Map.entry("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
             Map.entry("ppt", "application/vnd.ms-powerpoint"),
@@ -54,7 +56,7 @@ public class ResourceStorageService {
         if (dot <= 0 || dot == original.length() - 1) throw new BadRequestException("Format de fichier non pris en charge.");
         String extension = original.substring(dot + 1).toLowerCase(Locale.ROOT);
         String mediaType = TYPES.get(extension);
-        if (mediaType == null) throw new BadRequestException("Formats acceptés : PDF, DOC/DOCX, PPT/PPTX, XLS/XLSX et TXT.");
+        if (mediaType == null) throw new BadRequestException("Formats acceptés : PDF, ZIP, Word, PowerPoint, Excel et TXT.");
 
         byte[] bytes;
         try (InputStream input = file.getInputStream()) {
@@ -82,13 +84,13 @@ public class ResourceStorageService {
     }
 
     public void deleteQuietly(String key) {
-        if (key == null || !key.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(pdf|doc|docx|ppt|pptx|xls|xlsx|txt)")) return;
+        if (key == null || !key.matches(KEY_PATTERN)) return;
         try { Files.deleteIfExists(resolveKey(key)); }
         catch (IOException | RuntimeException ex) { LOGGER.warn("Impossible de supprimer un fichier de ressource stocké."); }
     }
 
     private Path resolveKey(String key) throws IOException {
-        if (key == null || !key.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(pdf|doc|docx|ppt|pptx|xls|xlsx|txt)")) {
+        if (key == null || !key.matches(KEY_PATTERN)) {
             throw new ResourceNotFoundException("Fichier de ressource introuvable.");
         }
         Path dir = directory();
@@ -121,6 +123,8 @@ public class ResourceStorageService {
             case "pdf" -> startsWith(bytes, PDF);
             case "doc", "ppt", "xls" -> startsWith(bytes, OLE);
             case "docx", "pptx", "xlsx" -> bytes.length >= 4 && bytes[0] == 'P' && bytes[1] == 'K' && bytes[2] == 3 && bytes[3] == 4;
+            case "zip" -> bytes.length >= 4 && bytes[0] == 'P' && bytes[1] == 'K'
+                    && ((bytes[2] == 3 && bytes[3] == 4) || (bytes[2] == 5 && bytes[3] == 6));
             case "txt" -> validUtf8Text(bytes);
             default -> false;
         };

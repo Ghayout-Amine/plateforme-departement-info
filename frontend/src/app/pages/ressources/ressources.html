@@ -16,15 +16,15 @@
         <p class="empty-note">Aucun module n’est actuellement attribué à votre compte.</p>
       } @else {
         <form class="resource-form" (ngSubmit)="submit()">
-          <label>Titre <span aria-hidden="true">*</span>
+          <label><span class="field-label">Titre <span aria-hidden="true">*</span></span>
             <input name="title" [(ngModel)]="form.title" maxlength="200" required placeholder="Ex. Introduction aux algorithmes">
           </label>
-          <label>Module <span aria-hidden="true">*</span>
+          <label><span class="field-label">Module <span aria-hidden="true">*</span></span>
             <select name="moduleId" [(ngModel)]="form.moduleId" required>
               @for (module of modules(); track module.id) { <option [ngValue]="module.id">{{ module.code }} · {{ module.nom }}</option> }
             </select>
           </label>
-          <label>Type <span aria-hidden="true">*</span>
+          <label><span class="field-label">Type <span aria-hidden="true">*</span></span>
             <select name="type" [(ngModel)]="form.type" required>
               @for (type of types; track type) { <option [ngValue]="type">{{ label(type) }}</option> }
             </select>
@@ -34,13 +34,13 @@
             <textarea name="description" [(ngModel)]="form.description" maxlength="4000" rows="3" placeholder="Quelques mots sur le contenu"></textarea>
           </label>
           @if (needsFile) {
-            <label class="wide">Fichier <span aria-hidden="true">*</span>
-              <input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" (change)="onFileChange($event)" [required]="needsFile">
-              <small>PDF, Word, PowerPoint, Excel ou texte · 5 Mo maximum</small>
+            <label class="wide"><span class="field-label">Fichier <span aria-hidden="true">*</span></span>
+              <input #fileInput type="file" name="file" accept=".pdf,.zip,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" (change)="onFileChange($event)" [required]="needsFile">
+              <small>PDF, ZIP, Word, PowerPoint, Excel ou texte · 5 Mo maximum</small>
               @if (file(); as selected) { <small class="selected-file">{{ selected.name }} · {{ formatBytes(selected.size) }}</small> }
             </label>
           } @else {
-            <label class="wide">Lien HTTP(S) <span aria-hidden="true">*</span>
+            <label class="wide"><span class="field-label">Lien HTTP(S) <span aria-hidden="true">*</span></span>
               <input type="url" name="externalUrl" [(ngModel)]="form.externalUrl" maxlength="500" placeholder="https://…" [required]="!needsFile">
             </label>
           }
@@ -93,7 +93,7 @@
                 <h3>{{ item.title }}</h3>
                 @if (item.description) { <p class="description">{{ item.description }}</p> }
               }
-              <div class="resource-details"><span>{{ item.fileName || 'Lien externe' }}</span><span>{{ formatBytes(item.fileSize) }}</span><span>{{ item.authorName }}</span><span>{{ item.createdAt | date:'dd/MM/yyyy' }}</span></div>
+              <div class="resource-details"><span>{{ item.fileName || 'Lien externe' }}</span>@if (item.fileSize !== null) { <span>{{ formatBytes(item.fileSize) }}</span> }<span>{{ item.authorName }}</span><span>{{ item.createdAt | date:'dd/MM/yyyy' }}</span></div>
               @if (canManage && !item.published) { <span class="draft-badge">Non visible aux étudiants</span> }
             </div>
             <div class="resource-actions">

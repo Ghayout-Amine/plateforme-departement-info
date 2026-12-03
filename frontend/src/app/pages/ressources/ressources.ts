@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
@@ -25,6 +25,7 @@ export class Ressources implements OnInit {
   readonly error = signal('');
   readonly editingId = signal<number | null>(null);
   readonly file = signal<File | null>(null);
+  readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
   moduleFilter: number | null = null;
   typeFilter: ResourceType | null = null;
   form = { title: '', description: '', type: 'COURSE' as ResourceType, moduleId: 0, published: true, externalUrl: '' };
@@ -73,7 +74,17 @@ export class Ressources implements OnInit {
     this.submitting.set(true);
     this.service.create({ ...this.form, title, description: this.form.description.trim(), file: this.needsFile ? this.file() : null })
       .subscribe({
-        next: () => { this.feedback.success('Ressource publiée.'); this.form.title = ''; this.form.description = ''; this.form.externalUrl = ''; this.file.set(null); this.submitting.set(false); this.load(); },
+        next: () => {
+          this.feedback.success('Ressource publiée.');
+          this.form.title = '';
+          this.form.description = '';
+          this.form.externalUrl = '';
+          this.file.set(null);
+          const input = this.fileInput()?.nativeElement;
+          if (input) input.value = '';
+          this.submitting.set(false);
+          this.load();
+        },
         error: err => { this.feedback.error(err?.error?.message || 'Le dépôt de la ressource a échoué.'); this.submitting.set(false); }
       });
   }
@@ -91,7 +102,12 @@ export class Ressources implements OnInit {
   }
 
   async remove(item: LearningResource): Promise<void> {
-    const accepted = await this.feedback.confirm({ title: 'Supprimer la ressource ?', message: `« ${item.title} » et son fichier seront supprimés.`, confirmText: 'Supprimer', danger: true });
+    const accepted = await this.feedback.confirm({
+      title: 'Supprimer la ressource ?',
+      message: item.fileName ? `« ${item.title} » et son fichier seront supprimés.` : `« ${item.title} » sera supprimée.`,
+      confirmText: 'Supprimer',
+      danger: true
+    });
     if (!accepted) return;
     this.service.delete(item.id).subscribe({
       next: () => { this.items.update(items => items.filter(current => current.id !== item.id)); this.feedback.success('Ressource supprimée.'); },
@@ -116,6 +132,7 @@ export class Ressources implements OnInit {
   label(type: ResourceType): string { return resourceTypeLabel(type); }
   formatBytes(size: number | null): string {
     if (size === null) return 'Lien externe';
+    if (size < 1024) return `${size} o`;
     return size < 1024 * 1024 ? `${(size / 1024).toFixed(0)} Ko` : `${(size / (1024 * 1024)).toFixed(1)} Mo`;
   }
   trackById(_: number, item: LearningResource): number { return item.id; }
