@@ -58,7 +58,7 @@ export class Sidebar {
           { label: 'Accueil', route: '/', icon: 'home', exact: true },
           { label: 'Actualités & Veille', route: '/actualites', icon: 'news' },
           { label: 'Filières', route: '/filieres', icon: 'filieres' },
-          { label: 'Contact', route: '/contact', icon: 'contact' }
+          { label: 'Contact', route: '/contact', icon: 'contact', exact: true }
         ]
       }
     ];
@@ -74,7 +74,9 @@ export class Sidebar {
           { label: 'Inscriptions', route: '/inscriptions', icon: 'enrollments' },
           { label: 'Ressources pédagogiques', route: '/ressources', icon: 'resources' },
           { label: 'Stages / PFE', route: '/stages/validation', icon: 'stages' },
-          { label: 'Utilisateurs', route: '/admin/users', icon: 'users' }
+          { label: 'Utilisateurs', route: '/admin/users', icon: 'users' },
+          // PGDI2026-99 : messages du formulaire de contact
+          { label: 'Messages reçus', route: '/contact/messages', icon: 'contact' }
         ]
       });
     }

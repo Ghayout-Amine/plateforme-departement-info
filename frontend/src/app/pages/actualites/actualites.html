@@ -37,6 +37,58 @@
         <label class="checkbox">
           <input type="checkbox" name="pinned" [(ngModel)]="formPinned"> Épingler en tête du fil
         </label>
+      </div>
+
+      <!-- PGDI2026-99 : image, GIF ou vidéo -->
+      <fieldset class="media-editor">
+        <legend>Média (facultatif)</legend>
+        <div class="media-tabs" role="radiogroup" aria-label="Type de média">
+          <button type="button" role="radio" [attr.aria-checked]="mediaMode() === 'NONE'"
+                  [class.active]="mediaMode() === 'NONE'" (click)="setMediaMode('NONE')">Aucun média</button>
+          <button type="button" role="radio" [attr.aria-checked]="mediaMode() === 'FILE'"
+                  [class.active]="mediaMode() === 'FILE'" (click)="setMediaMode('FILE')">Fichier (image, GIF, vidéo)</button>
+          <button type="button" role="radio" [attr.aria-checked]="mediaMode() === 'URL'"
+                  [class.active]="mediaMode() === 'URL'" (click)="setMediaMode('URL')">Lien web</button>
+        </div>
+
+        @if (mediaMode() === 'FILE') {
+          @if (editedAnnouncement()?.mediaUploaded && !selectedFile()) {
+            <div class="media-current">
+              <span class="hint">Média actuel (choisissez un fichier pour le remplacer) :</span>
+              <app-announcement-media [announcement]="editedAnnouncement()!" />
+            </div>
+          }
+          <label class="file-drop">
+            <input type="file" [accept]="acceptedMedia" (change)="onFileSelected($event)">
+            <span>{{ selectedFile()?.name || 'Choisir un fichier…' }}</span>
+          </label>
+          <p class="hint">Images JPEG, PNG, GIF animé ou WebP (5 Mo max) · vidéos MP4 ou WebM (20 Mo max).</p>
+          @if (previewAnnouncement(); as preview) {
+            <div class="media-preview">
+              <app-announcement-media [announcement]="preview" />
+            </div>
+          }
+        }
+
+        @if (mediaMode() === 'URL') {
+          <div class="editor-row">
+            <div class="field grow">
+              <label for="mediaUrl">Adresse du média</label>
+              <input id="mediaUrl" name="mediaUrl" type="url" maxlength="1000" [ngModel]="formMediaUrl" (ngModelChange)="onMediaUrlChange($event)"
+                     placeholder="https://… (image, GIF, vidéo MP4 ou lien YouTube)">
+            </div>
+            <div class="field">
+              <label for="mediaType">Type</label>
+              <select id="mediaType" name="mediaType" [(ngModel)]="formMediaType">
+                <option ngValue="IMAGE">Image / GIF</option>
+                <option ngValue="VIDEO">Vidéo</option>
+              </select>
+            </div>
+          </div>
+        }
+      </fieldset>
+
+      <div class="editor-row end">
         <div class="editor-actions">
           <button type="button" class="ghost-button" (click)="cancelForm()">Annuler</button>
           <button type="submit" class="primary-button" [disabled]="saving()">
@@ -45,6 +97,13 @@
         </div>
       </div>
     </form>
+  }
+
+  <!-- PGDI2026-99 : bannière des annonces importantes -->
+  @if (!announcementsLoading() && featured().length > 0) {
+    <div class="featured">
+      <app-announcement-carousel [announcements]="featured()" />
+    </div>
   }
 
   <div class="layout">
@@ -75,6 +134,11 @@
               <time class="date">{{ a.publishedAt | date: 'dd/MM/yyyy' }}</time>
             </div>
             <h3>{{ a.title }}</h3>
+            @if (a.mediaUrl) {
+              <div class="announcement-media">
+                <app-announcement-media [announcement]="a" />
+              </div>
+            }
             <p class="content" [class.clamped]="isLong(a) && !isExpanded(a)">{{ a.content }}</p>
             @if (isLong(a)) {
               <button type="button" class="link-button" (click)="toggleExpand(a)">

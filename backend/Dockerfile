@@ -17,7 +17,7 @@ WORKDIR /app
 
 # Run as non-root user for security best practices
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup && \
-    mkdir -p /app/data/photos /app/data/conventions /app/data/justificatifs /app/data/ressources && \
+    mkdir -p /app/data/photos /app/data/conventions /app/data/justificatifs /app/data/ressources /app/data/annonces && \
     chown -R appuser:appgroup /app && \
     chmod 700 /app/data/justificatifs
 

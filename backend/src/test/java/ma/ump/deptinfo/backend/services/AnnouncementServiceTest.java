@@ -3,8 +3,10 @@ package ma.ump.deptinfo.backend.services;
 import ma.ump.deptinfo.backend.dtos.AnnouncementRequestDTO;
 import ma.ump.deptinfo.backend.dtos.AnnouncementResponseDTO;
 import ma.ump.deptinfo.backend.entities.Announcement;
+import ma.ump.deptinfo.backend.entities.AnnouncementMediaType;
 import ma.ump.deptinfo.backend.entities.AnnouncementPriority;
 import ma.ump.deptinfo.backend.entities.User;
+import ma.ump.deptinfo.backend.exceptions.BadRequestException;
 import ma.ump.deptinfo.backend.exceptions.ResourceNotFoundException;
 import ma.ump.deptinfo.backend.repositories.AnnouncementRepository;
 import ma.ump.deptinfo.backend.repositories.UserRepository;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
@@ -32,6 +35,8 @@ class AnnouncementServiceTest {
     private AnnouncementRepository announcementRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private AnnouncementMediaStorageService mediaStorage;
 
     @InjectMocks
     private AnnouncementService announcementService;
@@ -135,5 +140,107 @@ class AnnouncementServiceTest {
 
         assertThrows(ResourceNotFoundException.class, () -> announcementService.delete(404L));
         verify(announcementRepository, never()).delete(any());
+    }
+
+    // ---------- PGDI2026-99 : médias ----------
+
+    private AnnouncementRequestDTO withMedia(AnnouncementMediaType type, String url, boolean remove) {
+        return new AnnouncementRequestDTO("Journée portes ouvertes", "Programme de la journée", AnnouncementPriority.IMPORTANTE,
+                true, null, type, url, remove);
+    }
+
+    @Test
+    @DisplayName("update - Un lien https devient le média de l'annonce et remplace le fichier déposé")
+    void update_ExternalUrlReplacesUploadedFile() {
+        Announcement existing = announcement(7L, "JPO", false);
+        existing.setMediaType(AnnouncementMediaType.IMAGE);
+        existing.setMediaFile("old.png");
+        when(announcementRepository.findById(7L)).thenReturn(Optional.of(existing));
+        when(announcementRepository.save(existing)).thenReturn(existing);
+
+        AnnouncementResponseDTO response = announcementService.update(7L,
+                withMedia(AnnouncementMediaType.VIDEO, "  https://www.youtube.com/watch?v=dQw4w9WgXcQ ", false));
+
+        assertEquals(AnnouncementMediaType.VIDEO, response.getMediaType());
+        assertEquals("https://www.youtube.com/watch?v=dQw4w9WgXcQ", response.getMediaUrl());
+        assertFalse(response.isMediaUploaded());
+        assertNull(existing.getMediaFile());
+        verify(mediaStorage).deleteQuietly("old.png");
+    }
+
+    @Test
+    @DisplayName("update - Sans lien ni removeMedia, le fichier déjà déposé est conservé")
+    void update_KeepsUploadedFile() {
+        Announcement existing = announcement(7L, "JPO", false);
+        existing.setMediaType(AnnouncementMediaType.IMAGE);
+        existing.setMediaFile("11111111-2222-3333-4444-555555555555.gif");
+        when(announcementRepository.findById(7L)).thenReturn(Optional.of(existing));
+        when(announcementRepository.save(existing)).thenReturn(existing);
+
+        AnnouncementResponseDTO response = announcementService.update(7L, withMedia(null, null, false));
+
+        assertEquals("/api/actualites/media/11111111-2222-3333-4444-555555555555.gif", response.getMediaUrl());
+        assertTrue(response.isMediaUploaded());
+        verify(mediaStorage, never()).deleteQuietly(any());
+    }
+
+    @Test
+    @DisplayName("update - removeMedia retire le média et supprime le fichier du volume")
+    void update_RemoveMedia() {
+        Announcement existing = announcement(7L, "JPO", false);
+        existing.setMediaType(AnnouncementMediaType.VIDEO);
+        existing.setMediaFile("video.mp4");
+        when(announcementRepository.findById(7L)).thenReturn(Optional.of(existing));
+        when(announcementRepository.save(existing)).thenReturn(existing);
+
+        AnnouncementResponseDTO response = announcementService.update(7L, withMedia(null, null, true));
+
+        assertNull(response.getMediaType());
+        assertNull(response.getMediaUrl());
+        verify(mediaStorage).deleteQuietly("video.mp4");
+    }
+
+    @Test
+    @DisplayName("create - Échec 400 : lien javascript: refusé, lien sans type refusé")
+    void create_RejectsInvalidMediaLinks() {
+        when(userRepository.findByEmail("chef@pgdi.test")).thenReturn(Optional.of(chef));
+
+        assertThrows(BadRequestException.class, () -> announcementService.create(
+                withMedia(AnnouncementMediaType.IMAGE, "javascript:alert(1)", false), "chef@pgdi.test"));
+        assertThrows(BadRequestException.class, () -> announcementService.create(
+                withMedia(null, "https://exemple.ma/affiche.png", false), "chef@pgdi.test"));
+        verify(announcementRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("uploadMedia - Le nouveau fichier remplace l'ancien, qui est supprimé")
+    void uploadMedia_ReplacesPreviousFile() throws Exception {
+        Announcement existing = announcement(9L, "Affiche", true);
+        existing.setMediaType(AnnouncementMediaType.IMAGE);
+        existing.setMediaFile("ancienne.png");
+        MockMultipartFile file = new MockMultipartFile("file", "affiche.gif", "image/gif", "GIF89a...".getBytes());
+        when(announcementRepository.findById(9L)).thenReturn(Optional.of(existing));
+        when(mediaStorage.store(file)).thenReturn(
+                new AnnouncementMediaStorageService.StoredMedia("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.gif", AnnouncementMediaType.IMAGE));
+        when(announcementRepository.save(existing)).thenReturn(existing);
+
+        AnnouncementResponseDTO response = announcementService.uploadMedia(9L, file);
+
+        assertEquals("/api/actualites/media/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.gif", response.getMediaUrl());
+        assertEquals(AnnouncementMediaType.IMAGE, response.getMediaType());
+        verify(mediaStorage).deleteQuietly("ancienne.png");
+    }
+
+    @Test
+    @DisplayName("delete - Le fichier média de l'annonce est supprimé avec elle")
+    void delete_RemovesMediaFile() {
+        Announcement existing = announcement(3L, "Ancienne", false);
+        existing.setMediaFile("photo.jpg");
+        when(announcementRepository.findById(3L)).thenReturn(Optional.of(existing));
+
+        announcementService.delete(3L);
+
+        verify(announcementRepository).delete(existing);
+        verify(mediaStorage).deleteQuietly("photo.jpg");
     }
 }

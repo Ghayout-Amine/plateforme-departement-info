@@ -1,0 +1,49 @@
+/* PGDI2026-99 : média d'une annonce */
+.media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--pgdi-radius-sm);
+  background: var(--pgdi-surface-subtle);
+  aspect-ratio: 16 / 9;
+}
+
+.media img,
+.media video,
+.media iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.media video {
+  background: var(--pgdi-navy);
+  object-fit: contain;
+}
+
+.media.banner {
+  border-radius: 0;
+  aspect-ratio: auto;
+  height: 100%;
+  background: transparent;
+}
+
+.media.banner video {
+  object-fit: cover;
+}
+
+.play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(15, 35, 80, 0.72);
+  color: var(--pgdi-surface);
+  font-size: 20px;
+  transform: translate(-50%, -50%);
+}

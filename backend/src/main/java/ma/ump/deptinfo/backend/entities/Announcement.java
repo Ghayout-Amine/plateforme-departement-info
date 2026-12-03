@@ -28,6 +28,18 @@ public class Announcement extends BaseEntity {
     @Column(name = "published_at", nullable = false)
     private LocalDateTime publishedAt;
 
+    // PGDI2026-99 : média facultatif (image, GIF ou vidéo).
+    // Soit un fichier déposé sur le serveur (mediaFile = nom UUID dans le volume), soit un lien http(s) externe (mediaUrl).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "media_type", length = 10)
+    private AnnouncementMediaType mediaType;
+
+    @Column(name = "media_url", length = 1000)
+    private String mediaUrl;
+
+    @Column(name = "media_file", length = 60)
+    private String mediaFile;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "author_id", nullable = false)
     private User author;
@@ -81,5 +93,35 @@ public class Announcement extends BaseEntity {
 
     public void setAuthor(User author) {
         this.author = author;
+    }
+
+    public AnnouncementMediaType getMediaType() {
+        return mediaType;
+    }
+
+    public void setMediaType(AnnouncementMediaType mediaType) {
+        this.mediaType = mediaType;
+    }
+
+    public String getMediaUrl() {
+        return mediaUrl;
+    }
+
+    public void setMediaUrl(String mediaUrl) {
+        this.mediaUrl = mediaUrl;
+    }
+
+    public String getMediaFile() {
+        return mediaFile;
+    }
+
+    public void setMediaFile(String mediaFile) {
+        this.mediaFile = mediaFile;
+    }
+
+    public void clearMedia() {
+        this.mediaType = null;
+        this.mediaUrl = null;
+        this.mediaFile = null;
     }
 }
