@@ -87,7 +87,9 @@ export class Sidebar {
         items: [
           { label: 'Saisie des notes', route: '/grades', icon: 'grades' },
           { label: 'Gestion des absences', route: '/absences', icon: 'absences' },
-          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'resources' }
+          { label: 'Ressources pédagogiques', route: '/ressources', icon: 'resources' },
+          // PGDI2026-100 : PFE encadrés et soutenances
+          { label: 'Mes encadrements', route: '/stages/encadrements', icon: 'stages' }
         ]
       });
     }

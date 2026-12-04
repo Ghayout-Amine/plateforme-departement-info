@@ -1,0 +1,37 @@
+<section class="defense" [class]="'defense status-' + defense().status">
+  <div class="defense-head">
+    <strong>Soutenance</strong>
+    <span class="defense-badge">{{ statusLabels[defense().status] }}</span>
+  </div>
+
+  @if (defense().status !== 'CANCELLED') {
+    <p class="line">
+      Le <strong>{{ defense().defenseDate | date: 'dd/MM/yyyy' }}</strong>
+      de {{ hhmm(defense().startTime) }}
+      @if (defense().endTime) { à {{ hhmm(defense().endTime) }} }
+    </p>
+    @if (defense().mode === 'ONSITE') {
+      <p class="line">Salle : {{ defense().salleName }}</p>
+    } @else {
+      <p class="line">
+        En ligne :
+        <a [href]="defense().meetingLink" target="_blank" rel="noopener noreferrer">{{ defense().meetingLink }}</a>
+      </p>
+    }
+
+    @if (defense().jury.length) {
+      <ul class="jury">
+        @for (m of defense().jury; track m.teacherId) {
+          <li><span class="role">{{ roleLabels[m.role] }}</span> {{ m.teacherName }}</li>
+        }
+      </ul>
+    }
+
+    @if (defense().status === 'DONE' && defense().finalScore !== null) {
+      <p class="score">
+        Note finale : <strong>{{ defense().finalScore | number: '1.2-2' }} / 20</strong>
+        @if (defense().mention) { · {{ defense().mention }} }
+      </p>
+    }
+  }
+</section>

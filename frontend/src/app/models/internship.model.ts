@@ -30,6 +30,7 @@ export interface Internship {
   studentNumber: string;
   supervisorId: number | null;
   supervisorName: string | null;
+  defense: Defense | null;
 }
 
 export interface InternshipRequest {
@@ -62,4 +63,55 @@ export const INTERNSHIP_STATUS_LABELS: Record<InternshipStatus, string> = {
   IN_PROGRESS: 'En cours',
   COMPLETED: 'Terminé',
   CANCELLED: 'Annulé',
+};
+
+// PGDI2026-100 (US58/US59) : soutenance d'un PFE, jury et note finale
+export type DefenseStatus = 'PLANNED' | 'DONE' | 'POSTPONED' | 'CANCELLED';
+export type DefenseMode = 'ONSITE' | 'ONLINE';
+export type JuryRole = 'PRESIDENT' | 'EXAMINER' | 'SUPERVISOR' | 'RAPPORTEUR';
+
+export interface JuryMember {
+  teacherId: number;
+  teacherName: string;
+  role: JuryRole;
+}
+
+export interface Defense {
+  id: number;
+  internshipId: number;
+  defenseDate: string;
+  startTime: string;
+  endTime: string | null;
+  mode: DefenseMode;
+  meetingLink: string | null;
+  salleId: number | null;
+  salleName: string | null;
+  finalScore: number | null;
+  mention: string | null;
+  status: DefenseStatus;
+  jury: JuryMember[];
+}
+
+export interface DefenseRequest {
+  defenseDate: string;
+  startTime: string;
+  endTime: string;
+  mode: DefenseMode;
+  salleId?: number | null;
+  meetingLink?: string;
+  jury: { teacherId: number; role: JuryRole }[];
+}
+
+export const DEFENSE_STATUS_LABELS: Record<DefenseStatus, string> = {
+  PLANNED: 'Soutenance planifiée',
+  DONE: 'Soutenu',
+  POSTPONED: 'Reportée',
+  CANCELLED: 'Annulée',
+};
+
+export const JURY_ROLE_LABELS: Record<JuryRole, string> = {
+  PRESIDENT: 'Président',
+  EXAMINER: 'Examinateur',
+  SUPERVISOR: 'Encadrant',
+  RAPPORTEUR: 'Rapporteur',
 };

@@ -3,11 +3,18 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { InternshipService } from '../../../services/internship.service';
 import {
+  DefenseMode,
+  DefenseRequest,
+  JuryRole,
   INTERNSHIP_STATUS_LABELS,
   INTERNSHIP_TYPE_LABELS,
   Internship,
   InternshipStatus,
 } from '../../../models/internship.model';
+import { SalleService } from '../../../services/salle.service';
+import { UiFeedbackService } from '../../../services/ui-feedback.service';
+import { DefenseInfo } from '../../../components/defense-info/defense-info';
+import { Salle } from '../../../models/salle.model';
 import { TeacherService } from '../../../services/teacher.service';
 import { Teacher } from '../../../models/teacher.model';
 import { getCountryName } from '../../../models/country.model';
@@ -16,13 +23,15 @@ import { getCountryName } from '../../../models/country.model';
 // les valide ou les refuse (motif obligatoire en cas de refus).
 @Component({
   selector: 'app-stages-validation',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, DefenseInfo],
   templateUrl: './stages-validation.html',
   styleUrl: './stages-validation.css',
 })
 export class StagesValidation implements OnInit {
   private readonly internshipService = inject(InternshipService);
   private readonly teacherService = inject(TeacherService);
+  private readonly salleService = inject(SalleService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly statusLabels = INTERNSHIP_STATUS_LABELS;
   readonly typeLabels = INTERNSHIP_TYPE_LABELS;
@@ -38,6 +47,14 @@ export class StagesValidation implements OnInit {
   readonly teachers = signal<Teacher[]>([]);
   readonly selectedTeacher: Record<number, number | null> = {};
 
+  // PGDI2026-100 : planification de la soutenance (un seul formulaire ouvert à la fois)
+  readonly salles = signal<Salle[]>([]);
+  readonly planningId = signal<number | null>(null);
+  readonly resultId = signal<number | null>(null);
+  readonly today = new Date().toISOString().slice(0, 10);
+  plan = this.emptyPlan();
+  score: number | null = null;
+
   statusFilter: InternshipStatus | '' = 'PENDING_VALIDATION';
 
   // Refus en cours de saisie : un seul dossier à la fois
@@ -50,6 +67,141 @@ export class StagesValidation implements OnInit {
     this.teacherService.getAll(true).subscribe({
       next: (list) => this.teachers.set(list),
       error: () => this.error.set('Liste des enseignants indisponible.'),
+    });
+    this.salleService.getAll({ active: true }).subscribe({
+      next: (list) => this.salles.set(list),
+      error: () => this.ui.error('Liste des salles indisponible.'),
+    });
+  }
+
+  // ---------- PGDI2026-100 : soutenance ----------
+
+  private emptyPlan() {
+    return {
+      defenseDate: '',
+      startTime: '',
+      endTime: '',
+      mode: 'ONSITE' as DefenseMode,
+      salleId: null as number | null,
+      meetingLink: '',
+      president: null as number | null,
+      examiner: null as number | null,
+      rapporteur: null as number | null,
+    };
+  }
+
+  /** PFE en cours dont la soutenance reste à planifier (jamais planifiée, annulée ou reportée). */
+  canPlan(item: Internship): boolean {
+    return (
+      item.internshipType === 'PFE' &&
+      item.status === 'IN_PROGRESS' &&
+      (!item.defense || item.defense.status === 'CANCELLED' || item.defense.status === 'POSTPONED')
+    );
+  }
+
+  canReplan(item: Internship): boolean {
+    return item.status === 'IN_PROGRESS' && item.defense?.status === 'PLANNED';
+  }
+
+  /** La note ne se saisit qu'à partir du jour de la soutenance. */
+  canScore(item: Internship): boolean {
+    return (
+      item.status === 'IN_PROGRESS' &&
+      item.defense?.status === 'PLANNED' &&
+      item.defense.defenseDate <= this.today
+    );
+  }
+
+  /** Enseignants proposés pour le jury : tous sauf l'encadrant (déjà membre d'office). */
+  juryCandidates(item: Internship): Teacher[] {
+    return this.teachers().filter((t) => t.id !== item.supervisorId);
+  }
+
+  openPlanning(item: Internship): void {
+    this.resultId.set(null);
+    this.plan = this.emptyPlan();
+    this.planningId.set(item.id);
+  }
+
+  closePlanning(): void {
+    this.planningId.set(null);
+  }
+
+  submitPlanning(item: Internship): void {
+    const p = this.plan;
+    if (!p.defenseDate || !p.startTime || !p.endTime) {
+      this.ui.error('Renseignez la date, l\'heure de début et l\'heure de fin.');
+      return;
+    }
+    if (!p.president || !p.examiner) {
+      this.ui.error('Choisissez au moins un président et un examinateur pour le jury.');
+      return;
+    }
+    const jury: { teacherId: number; role: JuryRole }[] = [
+      { teacherId: Number(p.president), role: 'PRESIDENT' },
+      { teacherId: Number(p.examiner), role: 'EXAMINER' },
+    ];
+    if (p.rapporteur) {
+      jury.push({ teacherId: Number(p.rapporteur), role: 'RAPPORTEUR' });
+    }
+    const request: DefenseRequest = {
+      defenseDate: p.defenseDate,
+      startTime: p.startTime,
+      endTime: p.endTime,
+      mode: p.mode,
+      salleId: p.mode === 'ONSITE' ? p.salleId : null,
+      meetingLink: p.mode === 'ONLINE' ? p.meetingLink : undefined,
+      jury,
+    };
+    this.internshipService.planDefense(item.id, request).subscribe({
+      next: () => {
+        this.planningId.set(null);
+        this.ui.success('Soutenance planifiée.');
+        this.load();
+      },
+      error: (err) => this.ui.error(err?.error?.message ?? 'Planification impossible pour le moment.'),
+    });
+  }
+
+  openResult(item: Internship): void {
+    this.planningId.set(null);
+    this.score = null;
+    this.resultId.set(item.id);
+  }
+
+  closeResult(): void {
+    this.resultId.set(null);
+  }
+
+  submitResult(item: Internship): void {
+    if (this.score === null || this.score < 0 || this.score > 20) {
+      this.ui.error('La note finale doit être comprise entre 0 et 20.');
+      return;
+    }
+    this.internshipService.recordDefenseResult(item.id, this.score).subscribe({
+      next: () => {
+        this.resultId.set(null);
+        this.ui.success('Note enregistrée : le PFE est terminé.');
+        this.load();
+      },
+      error: (err) => this.ui.error(err?.error?.message ?? 'Saisie de la note impossible.'),
+    });
+  }
+
+  async cancelDefense(item: Internship): Promise<void> {
+    const ok = await this.ui.confirm({
+      title: 'Annuler la soutenance',
+      message: `Annuler la soutenance de ${item.studentName} ? Le PFE reste en cours et pourra être replanifié.`,
+      confirmText: 'Annuler la soutenance',
+      cancelText: 'Garder',
+    });
+    if (!ok) return;
+    this.internshipService.cancelDefense(item.id).subscribe({
+      next: () => {
+        this.ui.success('Soutenance annulée.');
+        this.load();
+      },
+      error: (err) => this.ui.error(err?.error?.message ?? 'Annulation impossible.'),
     });
   }
 

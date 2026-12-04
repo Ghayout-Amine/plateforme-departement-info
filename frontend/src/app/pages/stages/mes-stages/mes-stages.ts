@@ -8,13 +8,14 @@ import {
   Internship,
   InternshipRequest,
 } from '../../../models/internship.model';
+import { DefenseInfo } from '../../../components/defense-info/defense-info';
 import { COUNTRIES, getCountryName } from '../../../models/country.model';
 
 // PGDI2026-80 (US66/US21) : l'étudiant déclare son stage/PFE avec la convention
 // et suit la décision du département.
 @Component({
   selector: 'app-mes-stages',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, DefenseInfo],
   templateUrl: './mes-stages.html',
   styleUrl: './mes-stages.css',
 })

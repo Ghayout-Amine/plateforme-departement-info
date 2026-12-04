@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
+  Defense,
+  DefenseRequest,
   Internship,
   InternshipRequest,
   InternshipStatus,
@@ -47,5 +49,27 @@ export class InternshipService {
   /** Télécharge la convention (PDF). Passe par HttpClient pour envoyer le jeton JWT. */
   getAgreement(id: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/${id}/agreement`, { responseType: 'blob' });
+  }
+
+  // ---------- PGDI2026-100 : soutenances ----------
+
+  /** Encadrant : les stages/PFE qu'il encadre, avec leur soutenance. */
+  getSupervised(): Observable<Internship[]> {
+    return this.http.get<Internship[]>(`${this.apiUrl}/supervised`);
+  }
+
+  /** Département : planifie ou replanifie la soutenance d'un PFE en cours. */
+  planDefense(id: number, data: DefenseRequest): Observable<Defense> {
+    return this.http.put<Defense>(`${this.apiUrl}/${id}/defense`, data);
+  }
+
+  /** Département : note finale /20 ; la soutenance est soutenue et le PFE terminé. */
+  recordDefenseResult(id: number, finalScore: number): Observable<Defense> {
+    return this.http.put<Defense>(`${this.apiUrl}/${id}/defense/result`, { finalScore });
+  }
+
+  /** Département : annule la soutenance planifiée. */
+  cancelDefense(id: number): Observable<Defense> {
+    return this.http.delete<Defense>(`${this.apiUrl}/${id}/defense`);
   }
 }

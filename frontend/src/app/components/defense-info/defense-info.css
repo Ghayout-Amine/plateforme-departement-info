@@ -1,0 +1,23 @@
+.defense {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--pgdi-border);
+  border-left: 4px solid var(--pgdi-primary);
+  border-radius: var(--pgdi-radius-sm);
+  background: var(--pgdi-surface-subtle);
+  color: var(--pgdi-text);
+}
+.defense.status-DONE { border-left-color: var(--pgdi-success); }
+.defense.status-CANCELLED, .defense.status-POSTPONED { border-left-color: var(--pgdi-warning); }
+.defense-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.defense-badge {
+  padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;
+  background: var(--pgdi-primary-soft); color: var(--pgdi-primary);
+}
+.status-DONE .defense-badge { background: var(--pgdi-success-bg); color: var(--pgdi-success); }
+.status-CANCELLED .defense-badge, .status-POSTPONED .defense-badge { background: var(--pgdi-warning-bg); color: var(--pgdi-warning); }
+.line { margin: 3px 0; font-size: 0.92rem; }
+.line a { color: var(--pgdi-primary); }
+.jury { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; font-size: 0.9rem; }
+.role { display: inline-block; min-width: 96px; color: var(--pgdi-text-secondary); font-weight: 600; }
+.score { margin: 10px 0 0; font-size: 1rem; }

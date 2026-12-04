@@ -56,6 +56,14 @@ public class InternshipController {
         return ResponseEntity.ok(internshipService.getMyInternships(authentication.getName()));
     }
 
+    // GET /api/internships/supervised
+    @GetMapping("/supervised")
+    @PreAuthorize("hasRole('ENSEIGNANT')")
+    @Operation(summary = "Les PFE/stages que j'encadre, avec leur soutenance")
+    public ResponseEntity<List<InternshipResponseDTO>> getSupervised(Authentication authentication) {
+        return ResponseEntity.ok(internshipService.getSupervisedInternships(authentication.getName()));
+    }
+
     // GET /api/internships?status=PENDING_VALIDATION
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'CHEF_DEPARTEMENT')")
