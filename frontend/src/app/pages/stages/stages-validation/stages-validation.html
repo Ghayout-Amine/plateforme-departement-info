@@ -69,6 +69,106 @@
           </div>
         }
 
+        @if (item.defense) {
+          <app-defense-info [defense]="item.defense" />
+        }
+        @if (canPlan(item) || canReplan(item) || canScore(item)) {
+          <div class="actions">
+            @if (canPlan(item)) {
+              <button type="button" class="ok" (click)="openPlanning(item)">Planifier la soutenance</button>
+            }
+            @if (canReplan(item)) {
+              <button type="button" class="link" (click)="openPlanning(item)">Replanifier</button>
+            }
+            @if (canScore(item)) {
+              <button type="button" class="ok" (click)="openResult(item)">Saisir la note finale</button>
+            }
+            @if (canReplan(item)) {
+              <button type="button" class="ko" (click)="cancelDefense(item)">Annuler la soutenance</button>
+            }
+          </div>
+        }
+
+        @if (planningId() === item.id) {
+          <form class="plan-box" (ngSubmit)="submitPlanning(item)" #planForm="ngForm">
+            <h4>Planifier la soutenance</h4>
+            <div class="plan-grid">
+              <label>Date
+                <input type="date" name="defenseDate" [min]="today" [(ngModel)]="plan.defenseDate" required />
+              </label>
+              <label>Début
+                <input type="time" name="startTime" [(ngModel)]="plan.startTime" required />
+              </label>
+              <label>Fin
+                <input type="time" name="endTime" [(ngModel)]="plan.endTime" required />
+              </label>
+              <label>Mode
+                <select name="mode" [(ngModel)]="plan.mode">
+                  <option value="ONSITE">En salle</option>
+                  <option value="ONLINE">En ligne</option>
+                </select>
+              </label>
+              @if (plan.mode === 'ONSITE') {
+                <label>Salle
+                  <select name="salleId" [(ngModel)]="plan.salleId">
+                    <option [ngValue]="null">Choisir une salle…</option>
+                    @for (s of salles(); track s.id) {
+                      <option [ngValue]="s.id">{{ s.name }} ({{ s.capacity }} places)</option>
+                    }
+                  </select>
+                </label>
+              } @else {
+                <label class="wide">Lien de visioconférence
+                  <input type="url" name="meetingLink" maxlength="255" placeholder="https://…" [(ngModel)]="plan.meetingLink" />
+                </label>
+              }
+              <label>Président du jury
+                <select name="president" [(ngModel)]="plan.president">
+                  <option [ngValue]="null">Choisir…</option>
+                  @for (t of juryCandidates(item); track t.id) {
+                    <option [ngValue]="t.id">{{ t.firstName }} {{ t.lastName }}</option>
+                  }
+                </select>
+              </label>
+              <label>Examinateur
+                <select name="examiner" [(ngModel)]="plan.examiner">
+                  <option [ngValue]="null">Choisir…</option>
+                  @for (t of juryCandidates(item); track t.id) {
+                    <option [ngValue]="t.id">{{ t.firstName }} {{ t.lastName }}</option>
+                  }
+                </select>
+              </label>
+              <label>Rapporteur (facultatif)
+                <select name="rapporteur" [(ngModel)]="plan.rapporteur">
+                  <option [ngValue]="null">Aucun</option>
+                  @for (t of juryCandidates(item); track t.id) {
+                    <option [ngValue]="t.id">{{ t.firstName }} {{ t.lastName }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <p class="hint">L'encadrant ({{ item.supervisorName }}) est ajouté automatiquement au jury.</p>
+            <div class="actions">
+              <button type="submit" class="ok">Enregistrer la soutenance</button>
+              <button type="button" class="link" (click)="closePlanning()">Annuler</button>
+            </div>
+          </form>
+        }
+
+        @if (resultId() === item.id) {
+          <form class="plan-box" (ngSubmit)="submitResult(item)">
+            <h4>Note finale</h4>
+            <label>Note sur 20
+              <input type="number" name="score" min="0" max="20" step="0.25" [(ngModel)]="score" required />
+            </label>
+            <p class="hint">Après l'enregistrement, le PFE passe à « Terminé » et la mention est calculée.</p>
+            <div class="actions">
+              <button type="submit" class="ok">Enregistrer la note</button>
+              <button type="button" class="link" (click)="closeResult()">Annuler</button>
+            </div>
+          </form>
+        }
+
         <div class="actions">
           <button type="button" class="link" (click)="openAgreement(item)">Voir la convention (PDF)</button>
           @if (item.status === 'PENDING_VALIDATION') {

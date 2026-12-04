@@ -50,6 +50,8 @@ class InternshipServiceTest {
     private TeacherRepository teacherRepository;
     @Mock
     private InternshipSupervisorRepository supervisorRepository;
+    @Mock
+    private DefenseService defenseService;
 
     @InjectMocks
     private InternshipService internshipService;
@@ -354,5 +356,42 @@ class InternshipServiceTest {
 
         assertEquals(InternshipStatus.VALIDATED, i.getStatus());
         verify(supervisorRepository, never()).save(any());
+    }
+
+    // ---------- PGDI2026-100 : stages encadrés par l'enseignant connecté ----------
+
+    @Test
+    @DisplayName("getSupervisedInternships : les PFE de l'encadrant connecté")
+    void getSupervisedInternships_ok() {
+        User teacherUser = new User();
+        ReflectionTestUtils.setField(teacherUser, "id", 70L);
+        teacherUser.setFirstName("Karim");
+        teacherUser.setLastName("Alaoui");
+        teacherUser.setRole(Role.ENSEIGNANT);
+        Teacher teacher = new Teacher();
+        ReflectionTestUtils.setField(teacher, "id", 7L);
+        teacher.setUser(teacherUser);
+        Internship i = pendingInternship();
+        i.setStatus(InternshipStatus.IN_PROGRESS);
+        when(userRepository.findByEmail("enc@pgdi.test")).thenReturn(Optional.of(teacherUser));
+        when(teacherRepository.findByUserId(70L)).thenReturn(Optional.of(teacher));
+        when(supervisorRepository.findByTeacherIdAndSupervisorRole(7L, SupervisorRole.MAIN))
+                .thenReturn(java.util.List.of(new InternshipSupervisor(i, teacher, SupervisorRole.MAIN)));
+
+        java.util.List<InternshipResponseDTO> result = internshipService.getSupervisedInternships("enc@pgdi.test");
+
+        assertEquals(1, result.size());
+        assertEquals(InternshipStatus.IN_PROGRESS, result.get(0).getStatus());
+    }
+
+    @Test
+    @DisplayName("getSupervisedInternships : compte sans profil enseignant -> 404")
+    void getSupervisedInternships_noTeacherProfile() {
+        User u = new User();
+        ReflectionTestUtils.setField(u, "id", 71L);
+        when(userRepository.findByEmail("x@pgdi.test")).thenReturn(Optional.of(u));
+        when(teacherRepository.findByUserId(71L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> internshipService.getSupervisedInternships("x@pgdi.test"));
     }
 }

@@ -27,6 +27,7 @@ public class InternshipResponseDTO {
     private String studentNumber;
     private Long supervisorId;
     private String supervisorName;
+    private DefenseResponseDTO defense;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -68,4 +69,6 @@ public class InternshipResponseDTO {
     public void setSupervisorId(Long supervisorId) { this.supervisorId = supervisorId; }
     public String getSupervisorName() { return supervisorName; }
     public void setSupervisorName(String supervisorName) { this.supervisorName = supervisorName; }
+    public DefenseResponseDTO getDefense() { return defense; }
+    public void setDefense(DefenseResponseDTO defense) { this.defense = defense; }
 }

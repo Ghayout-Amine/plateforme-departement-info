@@ -109,6 +109,9 @@
           @if (item.supervisorName) {
             <p class="meta">Encadrant académique : <strong>{{ item.supervisorName }}</strong></p>
           }
+          @if (item.defense) {
+            <app-defense-info [defense]="item.defense" />
+          }
           @if (item.validationComment) {
             <p class="comment">Message du département : {{ item.validationComment }}</p>
           }

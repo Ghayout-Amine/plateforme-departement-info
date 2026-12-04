@@ -1,0 +1,30 @@
+<section class="page">
+  <h2>Mes encadrements</h2>
+  <p class="intro">Les PFE dont vous êtes l'encadrant académique, avec la date, le lieu, le jury et la note de la soutenance.</p>
+
+  @if (loading()) {
+    <p>Chargement…</p>
+  } @else {
+    @for (item of internships(); track item.id) {
+      <article class="card">
+        <div class="head">
+          <div>
+            <strong>{{ item.subject }}</strong>
+            <p class="meta">{{ item.studentName }} ({{ item.studentNumber }}) · {{ typeLabels[item.internshipType] }}</p>
+          </div>
+          <span class="badge" [class]="'badge status-' + item.status">{{ statusLabels[item.status] }}</span>
+        </div>
+        <p class="meta">
+          {{ item.companyName }} · du {{ item.startDate | date: 'dd/MM/yyyy' }} au {{ item.endDate | date: 'dd/MM/yyyy' }}
+        </p>
+        @if (item.defense) {
+          <app-defense-info [defense]="item.defense" />
+        } @else {
+          <p class="meta">Aucune soutenance planifiée pour le moment.</p>
+        }
+      </article>
+    } @empty {
+      <p class="empty">Aucun stage ne vous est affecté pour le moment.</p>
+    }
+  }
+</section>

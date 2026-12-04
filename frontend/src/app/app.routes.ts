@@ -91,6 +91,9 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/stages/candidatures/candidatures').then(m => m.Candidatures) },
   { path: 'stages/offres', canActivate: [authGuard],
     loadComponent: () => import('./pages/stages/offres-externes/offres-externes').then(m => m.OffresExternes) },
+  // PGDI2026-100 (US59) : espace de l'encadrant (soutenances de ses PFE)
+  { path: 'stages/encadrements', canActivate: [authGuard],
+    loadComponent: () => import('./pages/stages/encadrements/encadrements').then(m => m.Encadrements) },
   { path: 'stages', canActivate: [authGuard],
     loadComponent: () => import('./pages/stages/mes-stages/mes-stages').then(m => m.MesStages) },
   { path: '**', redirectTo: '' }

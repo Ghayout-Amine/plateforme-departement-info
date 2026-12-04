@@ -41,19 +41,22 @@ public class InternshipService {
     private final AgreementStorageService storage;
     private final TeacherRepository teacherRepository;
     private final InternshipSupervisorRepository supervisorRepository;
+    private final DefenseService defenseService;
 
     public InternshipService(InternshipRepository internshipRepository,
                              StudentRepository studentRepository,
                              UserRepository userRepository,
                              AgreementStorageService storage,
                              TeacherRepository teacherRepository,
-                             InternshipSupervisorRepository supervisorRepository) {
+                             InternshipSupervisorRepository supervisorRepository,
+                             DefenseService defenseService) {
         this.internshipRepository = internshipRepository;
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
         this.storage = storage;
         this.teacherRepository = teacherRepository;
         this.supervisorRepository = supervisorRepository;
+        this.defenseService = defenseService;
     }
 
     // ---------- étudiant ----------
@@ -156,6 +159,23 @@ public class InternshipService {
         return toResponseDTO(internshipRepository.save(internship));
     }
 
+    // ---------- encadrant (PGDI2026-100) ----------
+
+    /** Stages dont l'enseignant connecté est l'encadrant principal. */
+    @Transactional(readOnly = true)
+    public List<InternshipResponseDTO> getSupervisedInternships(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable : " + email));
+        Teacher teacher = teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun profil enseignant pour le compte : " + email));
+        return supervisorRepository.findByTeacherIdAndSupervisorRole(teacher.getId(), SupervisorRole.MAIN)
+                .stream()
+                .map(InternshipSupervisor::getInternship)
+                .sorted(java.util.Comparator.comparing(Internship::getDeclaredAt).reversed())
+                .map(this::toResponseDTO)
+                .toList();
+    }
+
     // ---------- lecture commune ----------
 
     @Transactional(readOnly = true)
@@ -221,6 +241,7 @@ public class InternshipService {
                     dto.setSupervisorName(sv.getTeacher().getUser().getFirstName()
                             + " " + sv.getTeacher().getUser().getLastName());
                 });
+        defenseService.findDefenseDto(i.getId()).ifPresent(dto::setDefense);
         return dto;
     }
 }
