@@ -19,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -159,19 +161,22 @@ public class InternshipService {
         return toResponseDTO(internshipRepository.save(internship));
     }
 
-    // ---------- encadrant (PGDI2026-100) ----------
+    // ---------- encadrant / jury (PGDI2026-100) ----------
 
-    /** Stages dont l'enseignant connecté est l'encadrant principal. */
+    /** Stages dont l'enseignant connecté est l'encadrant principal ou membre du jury. */
     @Transactional(readOnly = true)
     public List<InternshipResponseDTO> getSupervisedInternships(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable : " + email));
         Teacher teacher = teacherRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun profil enseignant pour le compte : " + email));
-        return supervisorRepository.findByTeacherIdAndSupervisorRole(teacher.getId(), SupervisorRole.MAIN)
-                .stream()
-                .map(InternshipSupervisor::getInternship)
-                .sorted(java.util.Comparator.comparing(Internship::getDeclaredAt).reversed())
+        LinkedHashMap<Long, Internship> byId = new LinkedHashMap<>();
+        supervisorRepository.findByTeacherIdAndSupervisorRole(teacher.getId(), SupervisorRole.MAIN)
+                .forEach(sv -> byId.putIfAbsent(sv.getInternship().getId(), sv.getInternship()));
+        defenseService.findInternshipsAsJury(teacher.getId())
+                .forEach(i -> byId.putIfAbsent(i.getId(), i));
+        return byId.values().stream()
+                .sorted(Comparator.comparing(Internship::getDeclaredAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(this::toResponseDTO)
                 .toList();
     }

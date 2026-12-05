@@ -18,6 +18,7 @@ import { Salle } from '../../../models/salle.model';
 import { TeacherService } from '../../../services/teacher.service';
 import { Teacher } from '../../../models/teacher.model';
 import { getCountryName } from '../../../models/country.model';
+import { today as localToday } from '../../../utils/dates';
 
 // PGDI2026-80 (US66/US21) : le département examine les conventions,
 // les valide ou les refuse (motif obligatoire en cas de refus).
@@ -51,7 +52,7 @@ export class StagesValidation implements OnInit {
   readonly salles = signal<Salle[]>([]);
   readonly planningId = signal<number | null>(null);
   readonly resultId = signal<number | null>(null);
-  readonly today = new Date().toISOString().slice(0, 10);
+  readonly today = localToday();
   plan = this.emptyPlan();
   score: number | null = null;
 
@@ -119,7 +120,23 @@ export class StagesValidation implements OnInit {
 
   openPlanning(item: Internship): void {
     this.resultId.set(null);
-    this.plan = this.emptyPlan();
+    const d = item.defense;
+    if (d && d.status !== 'CANCELLED') {
+      const roleId = (role: JuryRole) => d.jury.find((m) => m.role === role)?.teacherId ?? null;
+      this.plan = {
+        defenseDate: d.defenseDate,
+        startTime: d.startTime.slice(0, 5),
+        endTime: (d.endTime ?? '').slice(0, 5),
+        mode: d.mode,
+        salleId: d.salleId,
+        meetingLink: d.meetingLink ?? '',
+        president: roleId('PRESIDENT'),
+        examiner: roleId('EXAMINER'),
+        rapporteur: roleId('RAPPORTEUR'),
+      };
+    } else {
+      this.plan = this.emptyPlan();
+    }
     this.planningId.set(item.id);
   }
 
@@ -227,6 +244,9 @@ export class StagesValidation implements OnInit {
     this.error.set('');
     this.internshipService.getAll(this.statusFilter).subscribe({
       next: (list) => {
+        for (const item of list) {
+          this.selectedTeacher[item.id] ??= null;
+        }
         this.internships.set(list);
         this.loading.set(false);
       },

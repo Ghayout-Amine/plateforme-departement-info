@@ -1,8 +1,13 @@
 <section class="page">
   <h2>Mes encadrements</h2>
-  <p class="intro">Les PFE dont vous êtes l'encadrant académique, avec la date, le lieu, le jury et la note de la soutenance.</p>
+  <p class="intro">Les PFE que vous encadrez et les soutenances où vous siégez au jury (date, lieu, jury et note).</p>
 
-  @if (loading()) {
+  @if (!canView()) {
+    <p class="empty">
+      Cette page est réservée aux comptes enseignant.
+      <a routerLink="/dashboard">Retour au tableau de bord</a>
+    </p>
+  } @else if (loading()) {
     <p>Chargement…</p>
   } @else {
     @for (item of internships(); track item.id) {
@@ -24,7 +29,7 @@
         }
       </article>
     } @empty {
-      <p class="empty">Aucun stage ne vous est affecté pour le moment.</p>
+      <p class="empty">Aucun stage ni jury de soutenance ne vous est affecté pour le moment.</p>
     }
   }
 </section>

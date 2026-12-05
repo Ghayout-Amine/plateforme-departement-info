@@ -385,6 +385,41 @@ class InternshipServiceTest {
     }
 
     @Test
+    @DisplayName("getSupervisedInternships : les PFE encadrés et jurys sans doublon")
+    void getSupervisedInternships_includesJuryAndDeduplicates() {
+        User teacherUser = new User();
+        ReflectionTestUtils.setField(teacherUser, "id", 70L);
+        teacherUser.setFirstName("Karim");
+        teacherUser.setLastName("Alaoui");
+        teacherUser.setRole(Role.ENSEIGNANT);
+        Teacher teacher = new Teacher();
+        ReflectionTestUtils.setField(teacher, "id", 7L);
+        teacher.setUser(teacherUser);
+
+        Internship supervised = pendingInternship();
+        supervised.setStatus(InternshipStatus.IN_PROGRESS);
+        ReflectionTestUtils.setField(supervised, "declaredAt", java.time.LocalDateTime.now().minusDays(2));
+
+        Internship juryOnly = pendingInternship();
+        ReflectionTestUtils.setField(juryOnly, "id", 6L);
+        juryOnly.setStatus(InternshipStatus.IN_PROGRESS);
+        ReflectionTestUtils.setField(juryOnly, "declaredAt", java.time.LocalDateTime.now());
+
+        when(userRepository.findByEmail("enc@pgdi.test")).thenReturn(Optional.of(teacherUser));
+        when(teacherRepository.findByUserId(70L)).thenReturn(Optional.of(teacher));
+        when(supervisorRepository.findByTeacherIdAndSupervisorRole(7L, SupervisorRole.MAIN))
+                .thenReturn(java.util.List.of(new InternshipSupervisor(supervised, teacher, SupervisorRole.MAIN)));
+        when(defenseService.findInternshipsAsJury(7L))
+                .thenReturn(java.util.List.of(supervised, juryOnly));
+
+        java.util.List<InternshipResponseDTO> result = internshipService.getSupervisedInternships("enc@pgdi.test");
+
+        assertEquals(2, result.size());
+        assertEquals(6L, result.get(0).getId());
+        assertEquals(5L, result.get(1).getId());
+    }
+
+    @Test
     @DisplayName("getSupervisedInternships : compte sans profil enseignant -> 404")
     void getSupervisedInternships_noTeacherProfile() {
         User u = new User();

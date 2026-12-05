@@ -12,3 +12,5 @@ h2 { color: var(--pgdi-navy); margin: 0 0 4px; }
 .status-COMPLETED, .status-VALIDATED { background: var(--pgdi-success-bg); color: var(--pgdi-success); }
 .status-CANCELLED, .status-REJECTED { background: var(--pgdi-danger-bg); color: var(--pgdi-danger); }
 .empty { color: var(--pgdi-text-secondary); }
+.empty a { color: var(--pgdi-primary); font-weight: 500; text-decoration: none; }
+.empty a:hover { text-decoration: underline; }
