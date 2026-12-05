@@ -87,11 +87,14 @@
               <button type="button" class="ko" (click)="cancelDefense(item)">Annuler la soutenance</button>
             }
           </div>
+          @if (canReplan(item) && !canScore(item)) {
+            <p class="hint">La note finale pourra être saisie à partir du {{ item.defense?.defenseDate | date: 'dd/MM/yyyy' }}.</p>
+          }
         }
 
         @if (planningId() === item.id) {
           <form class="plan-box" (ngSubmit)="submitPlanning(item)" #planForm="ngForm">
-            <h4>Planifier la soutenance</h4>
+            <h4>{{ item.defense && item.defense.status !== 'CANCELLED' ? 'Replanifier la soutenance' : 'Planifier la soutenance' }}</h4>
             <div class="plan-grid">
               <label>Date
                 <input type="date" name="defenseDate" [min]="today" [(ngModel)]="plan.defenseDate" required />

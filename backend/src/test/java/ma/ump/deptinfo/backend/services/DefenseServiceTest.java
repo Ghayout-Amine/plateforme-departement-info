@@ -308,6 +308,71 @@ class DefenseServiceTest {
         assertThrows(BadRequestException.class, () -> defenseService.schedule(5L, request));
     }
 
+    @Test
+    @DisplayName("schedule : lien de visioconférence invalide (hors http/https) -> 400")
+    void schedule_invalidMeetingLink() {
+        stubUpToRoom();
+        request.setMode(DefenseMode.ONLINE);
+        request.setSalleId(null);
+
+        request.setMeetingLink("javascript:alert(1)");
+        assertThrows(BadRequestException.class, () -> defenseService.schedule(5L, request));
+
+        request.setMeetingLink("https://");
+        assertThrows(BadRequestException.class, () -> defenseService.schedule(5L, request));
+        verify(defenseRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("schedule : encadrant déjà pris sur ce créneau -> 409")
+    void schedule_supervisorConflict() {
+        stubUpToRoom();
+        when(salleRepository.findById(3L)).thenReturn(Optional.of(salle));
+        when(teacherRepository.findById(8L)).thenReturn(Optional.of(teacher8));
+        when(teacherRepository.findById(9L)).thenReturn(Optional.of(teacher9));
+        when(juryRepository.existsTeacherConflict(eq(7L), any(LocalDate.class), any(LocalTime.class),
+                any(LocalTime.class), eq(5L))).thenReturn(true);
+
+        assertThrows(ConflictException.class, () -> defenseService.schedule(5L, request));
+        verify(defenseRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("schedule : membre du jury déjà pris sur ce créneau -> 409")
+    void schedule_juryConflict() {
+        stubUpToRoom();
+        when(salleRepository.findById(3L)).thenReturn(Optional.of(salle));
+        when(teacherRepository.findById(8L)).thenReturn(Optional.of(teacher8));
+        when(teacherRepository.findById(9L)).thenReturn(Optional.of(teacher9));
+        when(juryRepository.existsTeacherConflict(eq(7L), any(LocalDate.class), any(LocalTime.class),
+                any(LocalTime.class), eq(5L))).thenReturn(false);
+        when(juryRepository.existsTeacherConflict(eq(8L), any(LocalDate.class), any(LocalTime.class),
+                any(LocalTime.class), eq(5L))).thenReturn(true);
+
+        assertThrows(ConflictException.class, () -> defenseService.schedule(5L, request));
+        verify(defenseRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("findInternshipsAsJury : inclut les soutenances actives et ignore les annulées")
+    void findInternshipsAsJury_excludesCancelled() {
+        Defense planned = plannedDefense(LocalDate.now().plusDays(4));
+        Internship cancelledInternship = new Internship();
+        ReflectionTestUtils.setField(cancelledInternship, "id", 6L);
+        Defense cancelled = new Defense();
+        cancelled.setInternship(cancelledInternship);
+        cancelled.cancel();
+
+        when(juryRepository.findByTeacherId(8L)).thenReturn(List.of(
+                new DefenseJuryMember(planned, teacher8, JuryRole.PRESIDENT),
+                new DefenseJuryMember(cancelled, teacher8, JuryRole.EXAMINER)));
+
+        List<Internship> result = defenseService.findInternshipsAsJury(8L);
+
+        assertEquals(1, result.size());
+        assertEquals(5L, result.get(0).getId());
+    }
+
     // ---------- recordResult ----------
 
     @Test

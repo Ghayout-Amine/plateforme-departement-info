@@ -12,10 +12,12 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -101,9 +103,14 @@ public class DefenseService {
             if (link == null || link.isEmpty()) {
                 throw new BadRequestException("Indiquez le lien de visioconférence");
             }
+            validateMeetingUrl(link);
         }
 
         List<JuryMemberPick> picks = validateJury(dto, supervisor.getTeacher());
+        checkTeacherAvailability(supervisor.getTeacher(), dto, internshipId);
+        for (JuryMemberPick pick : picks) {
+            checkTeacherAvailability(pick.teacher(), dto, internshipId);
+        }
 
         if (defense == null) {
             defense = new Defense();
@@ -170,7 +177,39 @@ public class DefenseService {
         return defenseRepository.findByInternshipId(internshipId).map(this::toResponseDTO);
     }
 
+    /** Stages dont l'enseignant fait partie du jury de soutenance (hors soutenances annulées). */
+    @Transactional(readOnly = true)
+    public List<Internship> findInternshipsAsJury(Long teacherId) {
+        return juryRepository.findByTeacherId(teacherId).stream()
+                .map(DefenseJuryMember::getDefense)
+                .filter(d -> d.getStatus() != DefenseStatus.CANCELLED)
+                .map(Defense::getInternship)
+                .distinct()
+                .toList();
+    }
+
     // ---------- outils ----------
+
+    private static void validateMeetingUrl(String link) {
+        try {
+            URI uri = URI.create(link);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            if ((!"http".equals(scheme) && !"https".equals(scheme))
+                    || uri.getHost() == null || uri.getHost().isBlank()) {
+                throw new BadRequestException("Le lien de visioconférence doit commencer par http:// ou https://");
+            }
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Le lien de visioconférence n'est pas une URL valide");
+        }
+    }
+
+    private void checkTeacherAvailability(Teacher teacher, DefenseRequestDTO dto, Long internshipId) {
+        if (juryRepository.existsTeacherConflict(teacher.getId(), dto.getDefenseDate(),
+                dto.getStartTime(), dto.getEndTime(), internshipId)) {
+            String fullName = teacher.getUser().getFirstName() + " " + teacher.getUser().getLastName();
+            throw new ConflictException(fullName + " participe déjà à une soutenance sur ce créneau");
+        }
+    }
 
     private record JuryMemberPick(Teacher teacher, JuryRole role) {
     }
