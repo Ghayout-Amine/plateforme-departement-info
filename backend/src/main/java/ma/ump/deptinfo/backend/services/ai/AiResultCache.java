@@ -13,13 +13,13 @@ import java.util.Optional;
  */
 public class AiResultCache<V> {
 
-    private record Entry<V>(V value, Instant expiresAt) {
+    private record CacheEntry<V>(V value, Instant expiresAt) {
     }
 
     private final int maxEntries;
     private final Duration ttl;
     private final Clock clock;
-    private final LinkedHashMap<String, Entry<V>> entries;
+    private final LinkedHashMap<String, CacheEntry<V>> entries;
 
     public AiResultCache(int maxEntries, Duration ttl, Clock clock) {
         this.maxEntries = Math.max(1, maxEntries);
@@ -27,14 +27,14 @@ public class AiResultCache<V> {
         this.clock = clock;
         this.entries = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<String, Entry<V>> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<String, CacheEntry<V>> eldest) {
                 return size() > AiResultCache.this.maxEntries;
             }
         };
     }
 
     public synchronized Optional<V> get(String key) {
-        Entry<V> entry = entries.get(key);
+        CacheEntry<V> entry = entries.get(key);
         if (entry == null) return Optional.empty();
         if (!entry.expiresAt().isAfter(clock.instant())) {
             entries.remove(key);
@@ -44,7 +44,7 @@ public class AiResultCache<V> {
     }
 
     public synchronized void put(String key, V value) {
-        entries.put(key, new Entry<>(value, clock.instant().plus(ttl)));
+        entries.put(key, new CacheEntry<>(value, clock.instant().plus(ttl)));
     }
 
     public synchronized int size() {
