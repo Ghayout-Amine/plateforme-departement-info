@@ -6,6 +6,17 @@
   background: linear-gradient(120deg, var(--pgdi-navy) 0%, var(--pgdi-navy-soft) 55%, var(--pgdi-primary) 100%);
   box-shadow: var(--pgdi-shadow-md);
   color: var(--pgdi-surface);
+  animation: pgdiFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.carousel::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -45%;
+  width: 32%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  animation: pgdiSheen 6s ease-in-out infinite;
 }
 
 .track {

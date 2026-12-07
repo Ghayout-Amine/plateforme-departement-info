@@ -104,7 +104,7 @@ export class Home {
       this.animatedStats.set(target);
       return;
     }
-    const duration = 650;
+    const duration = 1050;
     const start = performance.now();
     this.animatedStats.set({ totalEtudiants: 0, totalEnseignants: 0, totalFilieres: 0, totalModules: 0 });
     const step = (now: number) => {
