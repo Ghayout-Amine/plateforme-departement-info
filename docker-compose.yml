@@ -46,6 +46,11 @@ services:
       JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
       JOOBLE_API_URL: ${JOOBLE_API_URL:-https://ma.jooble.org/api/}
       JSEARCH_API_KEY: ${JSEARCH_API_KEY:-}
+      # PGDI2026-103 : socle Agents IA (Groq / OpenAI-compatible / Ollama)
+      AI_API_URL: ${AI_API_URL:-https://api.groq.com/openai/v1/chat/completions}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-llama-3.3-70b-versatile}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-25}
     volumes:
       - photos-data:/app/data/photos
       - conventions-data:/app/data/conventions

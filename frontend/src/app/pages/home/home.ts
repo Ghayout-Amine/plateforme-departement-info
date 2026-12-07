@@ -28,6 +28,7 @@ export class Home {
 
   // Chiffres réels lus dans la base via GET /api/stats ; null tant que la réponse n'est pas arrivée
   readonly stats = signal<Stats | null>(null);
+  readonly animatedStats = signal<Stats | null>(null);
   readonly statsError = signal(false);
 
   // PGDI2026-102 (US56) : aperçu public des dernières offres de stage IT (sans lien : connexion requise pour postuler)
@@ -53,7 +54,10 @@ export class Home {
 
   constructor() {
     this.statsService.getStats().subscribe({
-      next: (data) => this.stats.set(data),
+      next: (data) => {
+        this.stats.set(data);
+        this.animateStats(data);
+      },
       error: () => this.statsError.set(true),
     });
     this.loadAnnouncements();
@@ -87,5 +91,37 @@ export class Home {
   /** Les offres d'exemple (aucune clé d'API côté serveur) sont signalées comme telles. */
   isExample(offer: JobOffer): boolean {
     return offer.source === 'Exemple';
+  }
+
+  /** PGDI2026-103 : animation progressive des 4 compteurs (instantanée si prefers-reduced-motion). */
+  private animateStats(target: Stats): void {
+    const reduceMotion =
+      typeof window === 'undefined' ||
+      typeof requestAnimationFrame !== 'function' ||
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      this.animatedStats.set(target);
+      return;
+    }
+    const duration = 650;
+    const start = performance.now();
+    this.animatedStats.set({ totalEtudiants: 0, totalEnseignants: 0, totalFilieres: 0, totalModules: 0 });
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      this.animatedStats.set({
+        totalEtudiants: Math.round(target.totalEtudiants * eased),
+        totalEnseignants: Math.round(target.totalEnseignants * eased),
+        totalFilieres: Math.round(target.totalFilieres * eased),
+        totalModules: Math.round(target.totalModules * eased),
+      });
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        this.animatedStats.set(target);
+      }
+    };
+    requestAnimationFrame(step);
   }
 }

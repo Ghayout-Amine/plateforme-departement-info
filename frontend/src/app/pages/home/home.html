@@ -26,22 +26,22 @@
   <div class="chiffres">
     <div class="chiffre">
       <span class="chiffre-tag blue">Étudiants</span>
-      <span class="valeur">{{ stats()?.totalEtudiants ?? (statsError() ? '—' : '…') }}</span>
+      <span class="valeur">{{ (animatedStats() ?? stats())?.totalEtudiants ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Inscrits au département</span>
     </div>
     <div class="chiffre">
       <span class="chiffre-tag teal">Enseignants</span>
-      <span class="valeur">{{ stats()?.totalEnseignants ?? (statsError() ? '—' : '…') }}</span>
+      <span class="valeur">{{ (animatedStats() ?? stats())?.totalEnseignants ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Corps professoral actif</span>
     </div>
     <div class="chiffre">
       <span class="chiffre-tag indigo">Filières</span>
-      <span class="valeur">{{ stats()?.totalFilieres ?? (statsError() ? '—' : '…') }}</span>
+      <span class="valeur">{{ (animatedStats() ?? stats())?.totalFilieres ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Parcours accrédités</span>
     </div>
     <div class="chiffre">
       <span class="chiffre-tag violet">Modules</span>
-      <span class="valeur">{{ stats()?.totalModules ?? (statsError() ? '—' : '…') }}</span>
+      <span class="valeur">{{ (animatedStats() ?? stats())?.totalModules ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Unités d’enseignement</span>
     </div>
   </div>
@@ -59,21 +59,25 @@
       <span class="service-step">01</span>
       <h4>Formations &amp; Filières</h4>
       <p>Parcours Licence et Master en Génie Logiciel, IA et Systèmes d’Information.</p>
+      <span class="service-arrow">Explorer →</span>
     </a>
     <a class="service-card" routerLink="/login">
       <span class="service-step">02</span>
       <h4>Notes, Absences &amp; Emplois du temps</h4>
       <p>Consultation du planning imprimable, calendrier des examens et relevés PDF.</p>
+      <span class="service-arrow">Accéder →</span>
     </a>
     <a class="service-card" routerLink="/login">
       <span class="service-step">03</span>
       <h4>Stages, PFE &amp; Carrière</h4>
       <p>Déclaration de stage, suivi d’encadrement PFE et offres IT externes actualisées.</p>
+      <span class="service-arrow">Découvrir →</span>
     </a>
     <a class="service-card" routerLink="/actualites">
       <span class="service-step">04</span>
       <h4>Annonces &amp; Veille Scientifique</h4>
       <p>Communiqués officiels et veille informatique filtrée (arXiv, Cybersécurité, Dev.to).</p>
+      <span class="service-arrow">Lire →</span>
     </a>
   </div>
 </section>

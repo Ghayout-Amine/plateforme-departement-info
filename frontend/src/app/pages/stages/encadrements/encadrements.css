@@ -1,11 +1,14 @@
-.page { max-width: 960px; margin: 32px auto; padding: 0 16px; color: var(--pgdi-text); }
+.page { max-width: 1200px; margin: 28px auto; padding: 0 24px 40px; color: var(--pgdi-text); }
 h2 { color: var(--pgdi-navy); margin: 0 0 4px; }
 .intro { color: var(--pgdi-text-secondary); margin: 0 0 20px; }
 .card {
   background: var(--pgdi-surface); border: 1px solid var(--pgdi-border);
   border-radius: var(--pgdi-radius); box-shadow: var(--pgdi-shadow-sm);
-  padding: 16px 20px; margin-bottom: 16px;
+  padding: 18px 22px; margin-bottom: 16px;
+  animation: pgdiFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
+.card:hover { transform: translateY(-2px); box-shadow: var(--pgdi-shadow-md); }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .meta { color: var(--pgdi-text-secondary); margin: 4px 0; font-size: 0.9rem; }
 .badge { padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; background: var(--pgdi-primary-soft); color: var(--pgdi-primary); }

@@ -39,6 +39,12 @@
   grid-column: 2;
   grid-row: 1;
   min-height: 300px;
+  overflow: hidden;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slide.active.has-media:hover .slide-media {
+  transform: scale(1.03);
 }
 
 .slide.has-media .slide-text {
@@ -81,8 +87,20 @@
 }
 
 .badge-urgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border-color: transparent;
   background: var(--pgdi-danger);
+}
+
+.badge-urgent::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: pgdiPulseDot 1.6s ease-in-out infinite;
 }
 
 .slide-text h3 {
@@ -134,10 +152,12 @@
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
   background: rgba(15, 35, 80, 0.35);
+  backdrop-filter: blur(6px);
   color: var(--pgdi-surface);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
 .nav.pause {
@@ -148,6 +168,7 @@
 .nav:focus-visible {
   background: var(--pgdi-surface);
   color: var(--pgdi-navy);
+  transform: scale(1.08);
 }
 
 .dots {
