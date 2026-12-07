@@ -94,6 +94,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
     }
 
+    // PGDI2026-105 : quota de demandes IA par utilisateur dépassé
+    @ExceptionHandler(AiRateLimitException.class)
+    public ResponseEntity<Map<String, Object>> handleAiRateLimit(AiRateLimitException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("status", HttpStatus.TOO_MANY_REQUESTS.value());
+        body.put("error", "Too Many Requests");
+        body.put("message", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+    }
+
     @ExceptionHandler(AiServiceUnavailableException.class)
     public ResponseEntity<Map<String, Object>> handleAiUnavailable(AiServiceUnavailableException ex) {
         Map<String, Object> body = new HashMap<>();
