@@ -1,5 +1,5 @@
 import { StaffingSuggestion, TeacherPick } from '../models/ai-advisor.model';
-import { juryToPlan, knownTeacherIds, scoreTone, slotFromPlan, wordCount } from './ai-advisor.utils';
+import { juryToPlan, knownTeacherIds, replyComposeUrl, scoreTone, slotFromPlan, wordCount } from './ai-advisor.utils';
 import { aiDone, aiFailed, aiLoading, withoutKey } from './ai-state';
 
 const pick = (teacherId: number, role: TeacherPick['role']): TeacherPick =>
@@ -41,5 +41,13 @@ describe('PGDI2026-105 : utilitaires de l’agent IA', () => {
     expect(aiDone(3).data).toBe(3);
     expect(aiFailed('x').error).toBe('x');
     expect(withoutKey({ '1': 'a', '2': 'b' }, 1)).toEqual({ '2': 'b' });
+  });
+
+  it('liens de réponse Gmail / Outlook / mailto pré-remplis et encodés', () => {
+    const body = 'Bonjour Sara,\nMerci & à bientôt';
+    expect(replyComposeUrl('gmail', 'sara@x.ma', 'Re : Inscription', body))
+      .toBe('https://mail.google.com/mail/?view=cm&fs=1&to=sara%40x.ma&su=Re%20%3A%20Inscription&body=Bonjour%20Sara%2C%0AMerci%20%26%20%C3%A0%20bient%C3%B4t');
+    expect(replyComposeUrl('outlook', 'sara@x.ma', 'Re', 'b')).toBe('https://outlook.office.com/mail/deeplink/compose?to=sara%40x.ma&subject=Re&body=b');
+    expect(replyComposeUrl('mailto', 'sara@x.ma', 'Re', 'b')).toBe('mailto:sara@x.ma?subject=Re&body=b');
   });
 });

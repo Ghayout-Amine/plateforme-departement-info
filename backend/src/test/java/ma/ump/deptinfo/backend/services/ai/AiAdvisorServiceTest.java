@@ -206,11 +206,22 @@ class AiAdvisorServiceTest {
         assertEquals("INSCRIPTION", dto.category());
         assertEquals("Inscription & admission", dto.categoryLabel());
         assertEquals("HAUTE", dto.priority());
-        assertTrue(dto.replyDraft().startsWith("Bonjour Yasmine,"));
+        assertTrue(dto.replyDraft().startsWith("Bonjour Yasmine El Idrissi,"));
         assertEquals("Re : Inscription master", dto.replySubject());
         String prompt = userPrompt().getValue();
         assertFalse(prompt.contains("yasmine.private@mail.com"));
         assertFalse(prompt.contains("El Idrissi"));
+    }
+
+    @Test
+    @DisplayName("contact : salutation générique du modèle remplacée par le nom du visiteur (côté serveur)")
+    void greetingIsPersonalized() {
+        assertEquals("Bonjour Sara Idrissi,\n\nMerci.", AiAdvisorService.personalizeGreeting("Bonjour,\n\nMerci.", "Sara Idrissi"));
+        assertEquals("Bonjour Sara Idrissi,\nMerci.", AiAdvisorService.personalizeGreeting("Bonjour Madame, Monsieur,\nMerci.", "Sara Idrissi"));
+        assertEquals("Bonjour Sara Idrissi,\nMerci.", AiAdvisorService.personalizeGreeting("Bonjour {NOM},\nMerci.", "Sara Idrissi"));
+        assertEquals("Bonjour Sara, merci.", AiAdvisorService.personalizeGreeting("Bonjour Sara, merci.", "Sara Idrissi"));
+        assertEquals("Hello Sara,\nThanks.", AiAdvisorService.personalizeGreeting("Hello Sara,\nThanks.", "Sara Idrissi"));
+        assertEquals("", AiAdvisorService.personalizeGreeting(null, "Sara"));
     }
 
     @Test

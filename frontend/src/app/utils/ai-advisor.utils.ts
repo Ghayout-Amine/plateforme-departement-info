@@ -33,3 +33,18 @@ export function knownTeacherIds(suggestion: StaffingSuggestion, teacherIds: numb
   const picks = [...(suggestion.supervisor ? [suggestion.supervisor] : []), ...suggestion.jury];
   return picks.every(p => ids.has(p.teacherId));
 }
+
+/** Messagerie utilisée pour répondre à un message de contact. */
+export type ReplyTarget = 'gmail' | 'outlook' | 'mailto';
+
+/** Lien de rédaction pré-rempli (destinataire, objet, corps) pour Gmail, Outlook web ou le logiciel de l'ordinateur. */
+export function replyComposeUrl(target: ReplyTarget, to: string, subject: string, body: string): string {
+  const enc = encodeURIComponent;
+  if (target === 'gmail') {
+    return `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(to)}&su=${enc(subject)}&body=${enc(body)}`;
+  }
+  if (target === 'outlook') {
+    return `https://outlook.office.com/mail/deeplink/compose?to=${enc(to)}&subject=${enc(subject)}&body=${enc(body)}`;
+  }
+  return `mailto:${to}?subject=${enc(subject)}&body=${enc(body)}`;
+}

@@ -8,6 +8,7 @@ import { AiAdvisorService, aiErrorMessage } from '../../../services/ai-advisor.s
 import { ContactReplySuggestion, PRIORITY_LABELS } from '../../../models/ai-advisor.model';
 import { AiPanel } from '../../../components/ai-panel/ai-panel';
 import { AiState, aiDone, aiFailed, aiLoading, withoutKey } from '../../../utils/ai-state';
+import { ReplyTarget, replyComposeUrl } from '../../../utils/ai-advisor.utils';
 import {
   CONTACT_STATUS_LABELS,
   ContactMessageStatus,
@@ -168,9 +169,12 @@ export class ContactMessages implements OnInit {
     this.drafts.update(d => ({ ...d, [m.id]: value }));
   }
 
-  /** Lien mailto pré-rempli avec le brouillon (modifié ou non) : l'envoi reste une action humaine. */
-  draftReplyLink(m: ReceivedContactMessage, suggestion: ContactReplySuggestion): string {
-    return `mailto:${m.email}?subject=${encodeURIComponent(suggestion.replySubject)}&body=${encodeURIComponent(this.draftOf(m))}`;
+  /**
+   * Liens de rédaction pré-remplis avec le brouillon (modifié ou non) : l'envoi reste une action humaine.
+   * Gmail / Outlook web fonctionnent même sans logiciel de messagerie installé (mailto ouvre alors un onglet vide).
+   */
+  draftReplyLink(m: ReceivedContactMessage, suggestion: ContactReplySuggestion, target: ReplyTarget = 'mailto'): string {
+    return replyComposeUrl(target, m.email, suggestion.replySubject, this.draftOf(m));
   }
 
   async copyDraft(m: ReceivedContactMessage): Promise<void> {

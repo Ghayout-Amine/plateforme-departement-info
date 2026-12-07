@@ -76,9 +76,20 @@ describe('ContactMessages (PGDI2026-99)', () => {
 
     expect(el.querySelector('.subject .ai-cat')?.textContent).toContain('Inscription & admission');
     expect((el.querySelector('.ai-draft') as HTMLTextAreaElement).value).toContain('Bonjour Sara');
-    const mail = el.querySelector('app-ai-panel a.primary-button') as HTMLAnchorElement;
-    expect(mail.getAttribute('href')).toContain('mailto:sara@exemple.ma');
-    expect(mail.getAttribute('href')).toContain(encodeURIComponent('Les inscriptions ouvrent bientôt.'));
+    const gmail = el.querySelector('app-ai-panel a.primary-button') as HTMLAnchorElement;
+    expect(gmail.getAttribute('href')).toContain('https://mail.google.com/mail/?view=cm');
+    expect(gmail.getAttribute('href')).toContain('to=' + encodeURIComponent('sara@exemple.ma'));
+    expect(gmail.getAttribute('target')).toBe('_blank');
+
+    // le brouillon modifié est repris dans les liens de rédaction
+    const draft = el.querySelector('.ai-draft') as HTMLTextAreaElement;
+    draft.value = 'Bonjour Sara, texte relu.';
+    draft.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(gmail.getAttribute('href')).toContain(encodeURIComponent('Bonjour Sara, texte relu.'));
+    const links = Array.from(el.querySelectorAll('app-ai-panel a')).map(a => a.getAttribute('href') ?? '');
+    expect(links.some(h => h.startsWith('mailto:sara@exemple.ma'))).toBe(true);
+    expect(links.some(h => h.startsWith('https://outlook.office.com/'))).toBe(true);
   });
 
   it('refuse l’accès aux étudiants sans appeler l’API', async () => {

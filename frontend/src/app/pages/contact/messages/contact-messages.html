@@ -94,7 +94,9 @@
                         <textarea class="ai-draft" [id]="'draft-' + m.id" rows="11" maxlength="3000"
                                   [value]="draftOf(m)" (input)="editDraft(m, $any($event.target).value)"></textarea>
                         <div class="actions">
-                          <a class="primary-button" [href]="draftReplyLink(m, sg)">Ouvrir dans la messagerie</a>
+                          <a class="primary-button" [href]="draftReplyLink(m, sg, 'gmail')" target="_blank" rel="noopener noreferrer">Répondre avec Gmail ↗</a>
+                          <a class="ghost-button" [href]="draftReplyLink(m, sg, 'outlook')" target="_blank" rel="noopener noreferrer">Outlook ↗</a>
+                          <a class="ghost-button" [href]="draftReplyLink(m, sg, 'mailto')">Application de messagerie</a>
                           <button type="button" class="ghost-button" (click)="copyDraft(m)">Copier le brouillon</button>
                         </div>
                       }
