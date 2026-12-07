@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -34,7 +34,10 @@ import { Planning, SESSION_TYPE_LABELS } from '../../models/planning.model';
 import { ReleveNotes } from '../../models/grade.model';
 import { Absence } from '../../models/absence.model';
 import { Enrollment } from '../../models/enrollment.model';
+import { ROOM_TYPE_LABELS, Salle } from '../../models/salle.model';
 import { hhmm, shortDate, today } from '../../utils/dates';
+
+type DashboardPole = 'all' | 'students' | 'teachers' | 'stages' | 'infra';
 
 interface KpiCard {
   label: string;
@@ -75,7 +78,7 @@ const ROLE_TITLES: Record<string, string> = {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, NgTemplateOutlet],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -123,6 +126,25 @@ export class Dashboard implements OnInit {
   readonly teachersList = signal<Teacher[]>([]);
   readonly deptSessions = signal<Planning[]>([]);
   readonly deptResources = signal<LearningResource[]>([]);
+  readonly sallesList = signal<Salle[]>([]);
+  readonly activePole = signal<DashboardPole>('all');
+
+  readonly poleTabs: ReadonlyArray<{ id: DashboardPole; label: string }> = [
+    { id: 'all', label: 'Vue d’ensemble' },
+    { id: 'students', label: '01 · Étudiants & Scolarité' },
+    { id: 'teachers', label: '02 · Enseignants & Pédagogie' },
+    { id: 'stages', label: '03 · Stages & PFE' },
+    { id: 'infra', label: '04 · Salles & Vie dept.' },
+  ];
+
+  setPole(pole: DashboardPole): void {
+    this.activePole.set(pole);
+  }
+
+  showPole(pole: Exclude<DashboardPole, 'all'>): boolean {
+    const current = this.activePole();
+    return current === 'all' || current === pole;
+  }
 
   // PGDI2026-102 : indicateurs agrégés par le serveur (GET /api/dashboard/stats), chargés à part
   // pour ne jamais bloquer le reste du tableau de bord si l'appel échoue.
@@ -362,6 +384,29 @@ export class Dashboard implements OnInit {
       ];
     }
 
+    return this.buildDonut(raw);
+  });
+
+  readonly studentFiliereSegments = computed<DonutSegment[]>(() => {
+    const enr = this.enrollments();
+    if (enr.length === 0) return [];
+    const byFiliere = new Map<string, number>();
+    for (const e of enr) {
+      const key = e.filiereCode || e.filiereNom || 'Autre';
+      byFiliere.set(key, (byFiliere.get(key) ?? 0) + 1);
+    }
+    const palette = ['#1e3a8a', '#0f766e', '#3b66d4', '#b45309', '#475569'];
+    const raw = Array.from(byFiliere.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([label, count], idx) => ({
+        label,
+        count,
+        color: palette[idx % palette.length],
+      }));
+    return this.buildDonut(raw);
+  });
+
+  private buildDonut(raw: Array<{ label: string; count: number; color: string }>): DonutSegment[] {
     const total = raw.reduce((sum, item) => sum + item.count, 0);
     if (total === 0) return [];
 
@@ -382,7 +427,20 @@ export class Dashboard implements OnInit {
         offset += len;
         return segment;
       });
-  });
+  }
+
+  private buildProportionalBars(
+    items: Array<{ label: string; count: number; valueText?: string; color: string }>
+  ): BarMetric[] {
+    if (items.length === 0 || items.every(i => i.count === 0)) return [];
+    const max = Math.max(...items.map(i => i.count), 1);
+    return items.map(i => ({
+      label: i.label,
+      valueText: i.valueText ?? String(i.count),
+      percent: i.count > 0 ? Math.round((i.count / max) * 100) : 0,
+      color: i.color,
+    }));
+  }
 
   readonly barTitle = computed(() => {
     if (this.isManager()) return 'Inscriptions par filière & ressources';
@@ -500,27 +558,29 @@ export class Dashboard implements OnInit {
   readonly upcomingExams = computed(() => this.examens().slice(0, 4));
   readonly recentAnnouncements = computed(() => this.announcements().slice(0, 4));
 
+  /** Pôle 01 Chef/Admin : effectifs, filières, modules, groupes et examens à venir. */
+  readonly scolariteBars = computed<BarMetric[]>(() => {
+    const s = this.stats();
+    const filieres = this.filiereCountFromApi() || s?.totalFilieres || 0;
+    return this.buildProportionalBars([
+      { label: 'Étudiants inscrits', count: s?.totalEtudiants ?? 0, color: '#1e3a8a' },
+      { label: 'Filières ouvertes', count: filieres, color: '#3b66d4' },
+      { label: 'Modules du département', count: s?.totalModules ?? 0, color: '#0f766e' },
+      { label: 'Groupes constitués', count: this.groupsCount(), color: '#475569' },
+      { label: 'Examens à venir', count: this.examens().length, color: '#b45309' },
+    ]);
+  });
+
   /** PGDI2026-103 : activité hebdomadaire et ressources pédagogiques pour le Chef / Admin. */
   readonly academicActivityBars = computed<BarMetric[]>(() => {
     const planned = this.deptSessions().filter(s => s.status === 'PLANNED');
     const publishedRes = this.deptResources().filter(r => r.published).length;
-    const cm = planned.filter(s => s.sessionType === 'CM').length;
-    const td = planned.filter(s => s.sessionType === 'TD').length;
-    const tp = planned.filter(s => s.sessionType === 'TP').length;
-    const items = [
-      { label: 'Cours magistraux (CM · semaine)', count: cm, color: '#1e3a8a' },
-      { label: 'Travaux dirigés (TD · semaine)', count: td, color: '#3b66d4' },
-      { label: 'Travaux pratiques (TP · semaine)', count: tp, color: '#0f766e' },
+    return this.buildProportionalBars([
+      { label: 'Cours magistraux (CM · semaine)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#1e3a8a' },
+      { label: 'Travaux dirigés (TD · semaine)', count: planned.filter(s => s.sessionType === 'TD').length, color: '#3b66d4' },
+      { label: 'Travaux pratiques (TP · semaine)', count: planned.filter(s => s.sessionType === 'TP').length, color: '#0f766e' },
       { label: 'Ressources pédagogiques publiées', count: publishedRes, color: '#b45309' },
-    ];
-    if (items.every(i => i.count === 0)) return [];
-    const max = Math.max(...items.map(i => i.count), 1);
-    return items.map(i => ({
-      label: i.label,
-      valueText: String(i.count),
-      percent: i.count > 0 ? Math.round((i.count / max) * 100) : 0,
-      color: i.color,
-    }));
+    ]);
   });
 
   /** PGDI2026-103 : répartition des enseignants actifs par spécialité. */
@@ -534,13 +594,62 @@ export class Dashboard implements OnInit {
     }
     const palette = ['#1e3a8a', '#0f766e', '#3b66d4', '#b45309', '#475569'];
     const entries = Array.from(bySpec.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    const max = Math.max(...entries.map(([, count]) => count), 1);
-    return entries.map(([label, count], idx) => ({
-      label,
-      valueText: `${count} enseignant${count > 1 ? 's' : ''}`,
-      percent: Math.round((count / max) * 100),
-      color: palette[idx % palette.length],
-    }));
+    return this.buildProportionalBars(
+      entries.map(([label, count], idx) => ({
+        label,
+        count,
+        valueText: `${count} enseignant${count > 1 ? 's' : ''}`,
+        color: palette[idx % palette.length],
+      }))
+    );
+  });
+
+  readonly teacherTitleSummary = computed(() => {
+    const list = this.teachersList();
+    if (list.length === 0) return '';
+    const byTitle = new Map<string, number>();
+    for (const t of list) {
+      const title = t.academicTitle?.trim() || 'Enseignant';
+      byTitle.set(title, (byTitle.get(title) ?? 0) + 1);
+    }
+    return Array.from(byTitle.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([title, n]) => `${n} ${title}`)
+      .join(' · ');
+  });
+
+  readonly totalSeatCapacity = computed(() =>
+    this.sallesList()
+      .filter(s => s.isActive)
+      .reduce((sum, s) => sum + (s.capacity || 0), 0)
+  );
+
+  /** Pôle 04 Chef/Admin : parc de salles par type et capacité d'accueil. */
+  readonly roomsInfraBars = computed<BarMetric[]>(() => {
+    const salles = this.sallesList();
+    if (salles.length === 0) return [];
+    const order: Array<{ type: Salle['roomType']; color: string }> = [
+      { type: 'AMPHI', color: '#1e3a8a' },
+      { type: 'CLASSROOM', color: '#3b66d4' },
+      { type: 'LAB', color: '#0f766e' },
+      { type: 'OTHER', color: '#475569' },
+    ];
+    const items = order
+      .map(({ type, color }) => {
+        const matching = salles.filter(s => s.roomType === type);
+        const active = matching.filter(s => s.isActive);
+        const seats = active.reduce((sum, s) => sum + (s.capacity || 0), 0);
+        return {
+          label: ROOM_TYPE_LABELS[type],
+          count: seats > 0 ? seats : matching.length,
+          valueText: `${active.length}/${matching.length} active${matching.length > 1 ? 's' : ''} · ${seats} pl.`,
+          color,
+          hasAny: matching.length > 0,
+        };
+      })
+      .filter(item => item.hasAny);
+    return this.buildProportionalBars(items);
   });
 
   ngOnInit(): void {
@@ -577,6 +686,7 @@ export class Dashboard implements OnInit {
         this.announcements.set(res.announcements);
         this.internships.set(res.internships);
         this.examens.set(res.examens);
+        this.sallesList.set(res.salles);
         this.totalRoomsCount.set(res.salles.length);
         this.activeRoomsCount.set(res.salles.filter(s => s.isActive).length);
         this.groupsCount.set(res.groupes.length);
