@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { InternshipService } from '../../../services/internship.service';
+import { AuthService } from '../../../services/auth.service';
 import {
   DefenseMode,
   DefenseRequest,
@@ -19,6 +20,8 @@ import { TeacherService } from '../../../services/teacher.service';
 import { Teacher } from '../../../models/teacher.model';
 import { getCountryName } from '../../../models/country.model';
 import { today as localToday } from '../../../utils/dates';
+import { downloadResponse } from '../../../utils/download-response';
+import { httpErrorMessage } from '../../../utils/http-error-message';
 
 // PGDI2026-80 (US66/US21) : le département examine les conventions,
 // les valide ou les refuse (motif obligatoire en cas de refus).
@@ -33,6 +36,8 @@ export class StagesValidation implements OnInit {
   private readonly teacherService = inject(TeacherService);
   private readonly salleService = inject(SalleService);
   private readonly ui = inject(UiFeedbackService);
+  private readonly auth = inject(AuthService);
+  readonly downloadingDefenseId = signal<number | null>(null);
 
   readonly statusLabels = INTERNSHIP_STATUS_LABELS;
   readonly typeLabels = INTERNSHIP_TYPE_LABELS;
@@ -288,6 +293,33 @@ export class StagesValidation implements OnInit {
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Convention indisponible.'),
     });
+  }
+
+  downloadDefenseDocument(item: Internship, kind: 'pv' | 'attestation'): void {
+    if (!this.canDownloadDefenseDocuments(item) || this.downloadingDefenseId() !== null) return;
+    this.downloadingDefenseId.set(item.id);
+    const request = kind === 'pv'
+      ? this.internshipService.downloadDefensePv(item.id)
+      : this.internshipService.downloadDefenseAttestation(item.id);
+    request.subscribe({
+      next: response => {
+        this.downloadingDefenseId.set(null);
+        if (downloadResponse(response, `${kind === 'pv' ? 'PV' : 'Attestation'}_soutenance_PFE_${item.id}.pdf`))
+          this.ui.success(kind === 'pv' ? 'Procès-verbal téléchargé.' : 'Attestation téléchargée.');
+        else this.ui.error('Le document de soutenance est vide.');
+      },
+      error: err => {
+        this.downloadingDefenseId.set(null);
+        void httpErrorMessage(err, 'Document de soutenance indisponible.').then(message => this.ui.error(message));
+      },
+    });
+  }
+
+  canDownloadDefenseDocuments(item: Internship): boolean {
+    const role = this.auth.currentRole();
+    return (role === 'ADMIN' || role === 'CHEF_DEPARTEMENT')
+      && item.defense?.status === 'DONE'
+      && item.defense.finalScore != null;
   }
 
   private decide(item: Internship, decision: { approved: boolean; comment?: string }): void {

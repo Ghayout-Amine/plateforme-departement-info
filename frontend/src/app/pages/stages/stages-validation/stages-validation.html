@@ -71,6 +71,12 @@
 
         @if (item.defense) {
           <app-defense-info [defense]="item.defense" />
+          @if (canDownloadDefenseDocuments(item)) {
+            <div class="actions">
+              <button type="button" class="link" (click)="downloadDefenseDocument(item, 'pv')" [disabled]="downloadingDefenseId() !== null">{{ downloadingDefenseId() === item.id ? 'Téléchargement…' : 'Télécharger le PV PDF' }}</button>
+              <button type="button" class="link" (click)="downloadDefenseDocument(item, 'attestation')" [disabled]="downloadingDefenseId() !== null">{{ downloadingDefenseId() === item.id ? 'Téléchargement…' : 'Télécharger l’attestation PDF' }}</button>
+            </div>
+          }
         }
         @if (canPlan(item) || canReplan(item) || canScore(item)) {
           <div class="actions">

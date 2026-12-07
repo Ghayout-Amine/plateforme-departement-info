@@ -51,6 +51,19 @@ describe('InternshipService : soutenances (PGDI2026-100)', () => {
     req.flush({});
   });
 
+  it('télécharge les PDF par HttpClient avec les en-têtes de fichier', () => {
+    service.downloadDefensePv(5).subscribe(response =>
+      expect(response.headers.get('Content-Disposition')).toContain('PV_soutenance_PFE_5.pdf'));
+    const pv = http.expectOne('/api/internships/5/defense/export/pv');
+    expect(pv.request.responseType).toBe('blob');
+    pv.flush(new Blob(['%PDF']), { headers: { 'Content-Disposition': 'attachment; filename="PV_soutenance_PFE_5.pdf"' } });
+
+    service.downloadDefenseAttestation(5).subscribe(response =>
+      expect(response.headers.get('Content-Disposition')).toContain('Attestation_soutenance_PFE_5.pdf'));
+    const attestation = http.expectOne('/api/internships/5/defense/export/attestation');
+    attestation.flush(new Blob(['%PDF']), { headers: { 'Content-Disposition': 'attachment; filename="Attestation_soutenance_PFE_5.pdf"' } });
+  });
+
   it('lit les stages encadrés par l’enseignant connecté', () => {
     service.getSupervised().subscribe((list) => expect(list.length).toBe(0));
     const req = http.expectOne('/api/internships/supervised');

@@ -3,6 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { AbsenceService } from '../../services/absence.service';
 import { AuthService } from '../../services/auth.service';
 import { Absence, AbsenceCreate, AbsenceStatus } from '../../models/absence.model';
+import { DepartmentAdminService } from '../../services/department-admin.service';
+import { ModuleCours } from '../../models/module.model';
+import { downloadResponse } from '../../utils/download-response';
+import { httpErrorMessage } from '../../utils/http-error-message';
 
 @Component({
   selector: 'app-absence-management',
@@ -14,6 +18,7 @@ import { Absence, AbsenceCreate, AbsenceStatus } from '../../models/absence.mode
 export class AbsenceManagement implements OnInit {
   private readonly service = inject(AbsenceService);
   readonly auth = inject(AuthService);
+  private readonly departmentAdmin = inject(DepartmentAdminService);
 
   readonly loading = signal(false);
   readonly uploadingId = signal<number | null>(null);
@@ -22,10 +27,21 @@ export class AbsenceManagement implements OnInit {
   readonly lastAbsence = signal<Absence | null>(null);
   readonly myAbsences = signal<Absence[]>([]);
   readonly myAbsencesLoaded = signal(false);
+  readonly exportModules = signal<ModuleCours[]>([]);
+  readonly exportModuleId = signal<number | null>(null);
+  readonly exportFrom = signal('');
+  readonly exportTo = signal('');
+  readonly exportingCsv = signal(false);
 
   ngOnInit(): void {
     if (this.auth.currentRole() === 'ETUDIANT') {
       this.loadMyAbsences();
+    }
+    if (this.canExportAbsences()) {
+      this.departmentAdmin.getModules().subscribe({
+        next: modules => this.exportModules.set(modules),
+        error: () => this.error.set('La liste des modules est indisponible.'),
+      });
     }
   }
 
@@ -144,6 +160,32 @@ export class AbsenceManagement implements OnInit {
   getStatus(absence: Absence): AbsenceStatus {
     if (absence.status) return absence.status;
     return absence.justified ? 'JUSTIFIED' : 'UNJUSTIFIED';
+  }
+
+  canExportAbsences(): boolean {
+    const role = this.auth.currentRole();
+    return role === 'ADMIN' || role === 'CHEF_DEPARTEMENT';
+  }
+
+  exportAbsencesCsv(): void {
+    if (!this.canExportAbsences() || this.exportingCsv()) return;
+    if (this.exportFrom() && this.exportTo() && this.exportTo() < this.exportFrom()) {
+      this.error.set('La date de fin doit être postérieure à la date de début.');
+      return;
+    }
+    this.resetMessages();
+    this.exportingCsv.set(true);
+    this.departmentAdmin.exportAbsences(this.exportModuleId(), this.exportFrom(), this.exportTo()).subscribe({
+      next: response => {
+        this.exportingCsv.set(false);
+        if (downloadResponse(response, 'absences.csv')) this.success.set('Absences exportées.');
+        else this.error.set('Le fichier des absences est vide.');
+      },
+      error: err => {
+        this.exportingCsv.set(false);
+        void httpErrorMessage(err, 'Export des absences impossible.').then(message => this.error.set(message));
+      },
+    });
   }
 
   statusLabel(absence: Absence): string {

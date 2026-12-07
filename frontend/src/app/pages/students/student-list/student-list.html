@@ -9,6 +9,11 @@
     <a routerLink="/students/new" class="add-button">
       <span>＋</span> Ajouter un étudiant
     </a>
+    @if (canExportCsv()) {
+      <button type="button" class="add-button" (click)="exportCsv()" [disabled]="exporting()">
+        {{ exporting() ? 'Export en cours…' : 'Exporter CSV' }}
+      </button>
+    }
   </div>
 
   <div class="stats-grid">

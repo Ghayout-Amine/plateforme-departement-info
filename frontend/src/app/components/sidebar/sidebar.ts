@@ -72,6 +72,7 @@ export class Sidebar {
           { label: 'Salles', route: '/salles', icon: 'rooms' },
           { label: 'Groupes', route: '/groupes', icon: 'groups' },
           { label: 'Inscriptions', route: '/inscriptions', icon: 'enrollments' },
+          { label: 'Gestion Département', route: '/admin/gestion-departement', icon: 'filieres' },
           { label: 'Ressources pédagogiques', route: '/ressources', icon: 'resources' },
           { label: 'Stages / PFE', route: '/stages/validation', icon: 'stages' },
           { label: 'Utilisateurs', route: '/admin/users', icon: 'users' },

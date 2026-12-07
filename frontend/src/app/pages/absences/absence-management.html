@@ -10,6 +10,27 @@
     <p class="success" role="status">{{ success() }}</p>
   }
 
+  @if (canExportAbsences()) {
+    <section class="panel">
+      <h2>Exporter les absences CSV</h2>
+      <p class="hint">Aucun motif médical ni chemin de justificatif n’est exporté.</p>
+      <label for="exportAbsenceModule">Module</label>
+      <select id="exportAbsenceModule" [ngModel]="exportModuleId()" (ngModelChange)="exportModuleId.set($event ? +$event : null)" name="exportAbsenceModule">
+        <option [ngValue]="null">Tous les modules</option>
+        @for (module of exportModules(); track module.id) {
+          <option [ngValue]="module.id">{{ module.code }} · {{ module.nom }}</option>
+        }
+      </select>
+      <div class="date-row">
+        <label for="exportAbsenceFrom">Du<input id="exportAbsenceFrom" type="date" [ngModel]="exportFrom()" (ngModelChange)="exportFrom.set($event)" name="exportAbsenceFrom" /></label>
+        <label for="exportAbsenceTo">Au<input id="exportAbsenceTo" type="date" [ngModel]="exportTo()" (ngModelChange)="exportTo.set($event)" name="exportAbsenceTo" /></label>
+      </div>
+      <button type="button" (click)="exportAbsencesCsv()" [disabled]="exportingCsv()">
+        {{ exportingCsv() ? 'Export en cours…' : 'Exporter les absences CSV' }}
+      </button>
+    </section>
+  }
+
   @if (auth.currentRole() === 'ENSEIGNANT') {
   <section class="panel">
     <h2>Saisir une absence</h2>

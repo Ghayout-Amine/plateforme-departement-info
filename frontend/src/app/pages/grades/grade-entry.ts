@@ -4,6 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { GradeService } from '../../services/grade.service';
 import { AuthService } from '../../services/auth.service';
 import { Grade, GradeCreate, GradeType, ReleveNotes } from '../../models/grade.model';
+import { DepartmentAdminService } from '../../services/department-admin.service';
+import { ModuleCours } from '../../models/module.model';
+import { downloadResponse } from '../../utils/download-response';
+import { httpErrorMessage } from '../../utils/http-error-message';
 
 @Component({
   selector: 'app-grade-entry',
@@ -15,6 +19,7 @@ import { Grade, GradeCreate, GradeType, ReleveNotes } from '../../models/grade.m
 export class GradeEntry implements OnInit {
   private readonly gradeService = inject(GradeService);
   readonly auth = inject(AuthService);
+  private readonly departmentAdmin = inject(DepartmentAdminService);
 
   readonly loading = signal(false);
   readonly error = signal('');
@@ -27,6 +32,9 @@ export class GradeEntry implements OnInit {
   readonly releve = signal<ReleveNotes | null>(null);
   readonly releveLoading = signal(false);
   readonly downloadingPdf = signal(false);
+  readonly exportModules = signal<ModuleCours[]>([]);
+  readonly exportModuleId = signal<number | null>(null);
+  readonly exportingCsv = signal(false);
   readonly releveError = signal('');
   selectedSemester = 'S3';
   readonly semesters = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
@@ -35,6 +43,12 @@ export class GradeEntry implements OnInit {
     if (this.auth.currentRole() === 'ETUDIANT') {
       this.loadMyGrades();
       this.loadMyReleve();
+    }
+    if (this.canExportGrades()) {
+      this.departmentAdmin.getModules().subscribe({
+        next: modules => this.exportModules.set(modules),
+        error: () => this.error.set('La liste des modules est indisponible.'),
+      });
     }
   }
 
@@ -193,6 +207,30 @@ export class GradeEntry implements OnInit {
         this.releveError.set('Impossible de telecharger le releve PDF.');
         this.downloadingPdf.set(false);
       }
+    });
+  }
+
+  canExportGrades(): boolean {
+    const role = this.auth.currentRole();
+    return role === 'ADMIN' || role === 'CHEF_DEPARTEMENT';
+  }
+
+  exportGradesCsv(): void {
+    const moduleId = this.exportModuleId();
+    if (!this.canExportGrades() || this.exportingCsv()) return;
+    if (!moduleId) { this.error.set('Sélectionnez un module pour exporter les notes.'); return; }
+    this.error.set('');
+    this.exportingCsv.set(true);
+    this.departmentAdmin.exportGrades(moduleId).subscribe({
+      next: response => {
+        this.exportingCsv.set(false);
+        if (downloadResponse(response, `notes-module-${moduleId}.csv`)) this.success.set('Notes du module exportées.');
+        else this.error.set('Le fichier de notes est vide.');
+      },
+      error: err => {
+        this.exportingCsv.set(false);
+        void httpErrorMessage(err, 'Export des notes impossible.').then(message => this.error.set(message));
+      },
     });
   }
 }

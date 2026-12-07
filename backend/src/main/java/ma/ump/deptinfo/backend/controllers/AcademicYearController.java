@@ -57,4 +57,20 @@ public class AcademicYearController {
     public ResponseEntity<AcademicYearResponseDTO> setCurrent(@PathVariable Long id) {
         return ResponseEntity.ok(academicYearService.setCurrent(id));
     }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CHEF_DEPARTEMENT')")
+    @Operation(summary = "Modifier une année universitaire")
+    public ResponseEntity<AcademicYearResponseDTO> update(@PathVariable Long id,
+                                                           @Valid @RequestBody AcademicYearRequestDTO dto) {
+        return ResponseEntity.ok(academicYearService.update(id, dto));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CHEF_DEPARTEMENT')")
+    @Operation(summary = "Supprimer une année sans inscription associée")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        academicYearService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

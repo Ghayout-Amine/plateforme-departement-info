@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import ma.ump.deptinfo.backend.repositories.AcademicYearRepository;
+import ma.ump.deptinfo.backend.repositories.EnrollmentRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -27,6 +28,9 @@ class AcademicYearServiceTest {
 
     @Mock
     private AcademicYearRepository academicYearRepository;
+
+    @Mock
+    private EnrollmentRepository enrollmentRepository;
 
     @InjectMocks
     private AcademicYearService academicYearService;
@@ -81,5 +85,34 @@ class AcademicYearServiceTest {
 
         assertThrows(ConflictException.class, () -> academicYearService.create(dto("2026-2027", false)));
         verify(academicYearRepository, never()).save(any());
+    }
+
+    @Test
+    void updateRejectsMalformedYearLabelAndCanClearCurrentFlag() {
+        assertThrows(BadRequestException.class,
+                () -> academicYearService.create(dto("26-2027", false)));
+
+        AcademicYear existing = new AcademicYear();
+        ReflectionTestUtils.setField(existing, "id", 4L);
+        existing.setLabel("2025-2026");
+        existing.setStartDate(LocalDate.of(2025, 9, 1));
+        existing.setEndDate(LocalDate.of(2026, 7, 15));
+        existing.setCurrent(true);
+        when(academicYearRepository.findById(4L)).thenReturn(Optional.of(existing));
+        when(academicYearRepository.findByLabel("2025-2026")).thenReturn(Optional.of(existing));
+        when(academicYearRepository.save(existing)).thenReturn(existing);
+
+        AcademicYearResponseDTO response = academicYearService.update(4L, dto("2025-2026", false));
+        assertFalse(response.isCurrent());
+        verify(academicYearRepository).save(existing);
+    }
+
+    @Test
+    void deleteProtectsYearsUsedByEnrollments() {
+        when(academicYearRepository.existsById(8L)).thenReturn(true);
+        when(enrollmentRepository.existsByAcademicYearId(8L)).thenReturn(true);
+
+        assertThrows(ConflictException.class, () -> academicYearService.delete(8L));
+        verify(academicYearRepository, never()).deleteById(any());
     }
 }

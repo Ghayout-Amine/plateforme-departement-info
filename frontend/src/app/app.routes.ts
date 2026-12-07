@@ -20,6 +20,7 @@ import { UserList } from './pages/admin/user-list/user-list';
 import { UserProfile } from './pages/admin/user-profile/user-profile';
 import { EnrollmentList } from './pages/enrollments/enrollment-list/enrollment-list';
 import { authGuard } from './guards/auth.guard';
+import { departmentAdminGuard } from './guards/department-admin.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -59,6 +60,8 @@ export const routes: Routes = [
 
   // ─── Admin : Gestion des utilisateurs [PGDI2026-50] ──────────────────────
   { path: 'admin/users', component: UserList, canActivate: [authGuard] },
+  { path: 'admin/gestion-departement', canActivate: [authGuard, departmentAdminGuard],
+    loadComponent: () => import('./pages/admin/department-management/department-management').then(m => m.DepartmentManagement) },
   { path: 'profile', component: UserProfile, canActivate: [authGuard] },
 
   // PGDI2026-70 / PGDI2026-71 : notes et absences
