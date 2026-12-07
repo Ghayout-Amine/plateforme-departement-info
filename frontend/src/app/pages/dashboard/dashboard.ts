@@ -15,8 +15,12 @@ import { SalleService } from '../../services/salle.service';
 import { GroupeService } from '../../services/groupe.service';
 import { EnrollmentService } from '../../services/enrollment.service';
 import { FiliereService } from '../../services/filiere.service';
+import { TeacherService } from '../../services/teacher.service';
+import { ResourceService } from '../../services/resource.service';
 import { DashboardStatsService } from '../../services/dashboard-stats.service';
 import { DashboardStats } from '../../models/dashboard-stats.model';
+import { Teacher } from '../../models/teacher.model';
+import { LearningResource } from '../../models/resource.model';
 import {
   APPLICATION_STATUS_COLORS,
   APPLICATION_STATUS_LABELS,
@@ -89,6 +93,8 @@ export class Dashboard implements OnInit {
   private readonly groupeService = inject(GroupeService);
   private readonly enrollmentService = inject(EnrollmentService);
   private readonly filiereService = inject(FiliereService);
+  private readonly teacherService = inject(TeacherService);
+  private readonly resourceService = inject(ResourceService);
   private readonly dashboardStatsService = inject(DashboardStatsService);
 
   readonly priorityLabels = PRIORITY_LABELS;
@@ -114,6 +120,9 @@ export class Dashboard implements OnInit {
   readonly enrollments = signal<Enrollment[]>([]);
   readonly filiereCountFromApi = signal(0);
   readonly unreadContactsCount = signal(0);
+  readonly teachersList = signal<Teacher[]>([]);
+  readonly deptSessions = signal<Planning[]>([]);
+  readonly deptResources = signal<LearningResource[]>([]);
 
   // PGDI2026-102 : indicateurs agrégés par le serveur (GET /api/dashboard/stats), chargés à part
   // pour ne jamais bloquer le reste du tableau de bord si l'appel échoue.
@@ -491,6 +500,49 @@ export class Dashboard implements OnInit {
   readonly upcomingExams = computed(() => this.examens().slice(0, 4));
   readonly recentAnnouncements = computed(() => this.announcements().slice(0, 4));
 
+  /** PGDI2026-103 : activité hebdomadaire et ressources pédagogiques pour le Chef / Admin. */
+  readonly academicActivityBars = computed<BarMetric[]>(() => {
+    const planned = this.deptSessions().filter(s => s.status === 'PLANNED');
+    const publishedRes = this.deptResources().filter(r => r.published).length;
+    const cm = planned.filter(s => s.sessionType === 'CM').length;
+    const td = planned.filter(s => s.sessionType === 'TD').length;
+    const tp = planned.filter(s => s.sessionType === 'TP').length;
+    const items = [
+      { label: 'Cours magistraux (CM · semaine)', count: cm, color: '#1e3a8a' },
+      { label: 'Travaux dirigés (TD · semaine)', count: td, color: '#3b66d4' },
+      { label: 'Travaux pratiques (TP · semaine)', count: tp, color: '#0f766e' },
+      { label: 'Ressources pédagogiques publiées', count: publishedRes, color: '#b45309' },
+    ];
+    if (items.every(i => i.count === 0)) return [];
+    const max = Math.max(...items.map(i => i.count), 1);
+    return items.map(i => ({
+      label: i.label,
+      valueText: String(i.count),
+      percent: i.count > 0 ? Math.round((i.count / max) * 100) : 0,
+      color: i.color,
+    }));
+  });
+
+  /** PGDI2026-103 : répartition des enseignants actifs par spécialité. */
+  readonly teacherSpecialtyBars = computed<BarMetric[]>(() => {
+    const teachers = this.teachersList();
+    if (teachers.length === 0) return [];
+    const bySpec = new Map<string, number>();
+    for (const t of teachers) {
+      const key = t.specialty?.trim() || 'Informatique';
+      bySpec.set(key, (bySpec.get(key) ?? 0) + 1);
+    }
+    const palette = ['#1e3a8a', '#0f766e', '#3b66d4', '#b45309', '#475569'];
+    const entries = Array.from(bySpec.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const max = Math.max(...entries.map(([, count]) => count), 1);
+    return entries.map(([label, count], idx) => ({
+      label,
+      valueText: `${count} enseignant${count > 1 ? 's' : ''}`,
+      percent: Math.round((count / max) * 100),
+      color: palette[idx % palette.length],
+    }));
+  });
+
   ngOnInit(): void {
     this.loadDashboard();
   }
@@ -513,6 +565,9 @@ export class Dashboard implements OnInit {
         groupes: this.groupeService.getAll().pipe(catchError(() => of([]))),
         enrollments: this.enrollmentService.getAll({}).pipe(catchError(() => of([] as Enrollment[]))),
         filieres: this.filiereService.getFilieresPubliques().pipe(catchError(() => of({ filieres: [], demo: true }))),
+        teachers: this.teacherService.getAll(true).pipe(catchError(() => of([] as Teacher[]))),
+        plannings: this.planningService.getWeek(this.todayIso).pipe(catchError(() => of([] as Planning[]))),
+        resources: this.resourceService.list(null, null).pipe(catchError(() => of([] as LearningResource[]))),
         contactsUnread: this.http.get<any>('/api/contact', { params: contactParams }).pipe(
           map(res => res?.page?.totalElements ?? res?.totalElements ?? res?.content?.length ?? 0),
           catchError(() => of(0))
@@ -527,6 +582,9 @@ export class Dashboard implements OnInit {
         this.groupsCount.set(res.groupes.length);
         this.enrollments.set(res.enrollments);
         this.filiereCountFromApi.set(res.filieres.filieres.length);
+        this.teachersList.set(res.teachers);
+        this.deptSessions.set(res.plannings);
+        this.deptResources.set(res.resources);
         this.unreadContactsCount.set(res.contactsUnread);
         this.loading.set(false);
       });

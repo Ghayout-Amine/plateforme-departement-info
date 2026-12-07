@@ -103,6 +103,59 @@
       </article>
     </div>
 
+    <!-- PGDI2026-103 : activité pédagogique & corps professoral (Chef / Admin) -->
+    @if (isManager()) {
+      <div class="charts-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Planning hebdomadaire &amp; Ressources</h2>
+            <a routerLink="/emploi-du-temps" class="panel-link">Emploi du temps →</a>
+          </div>
+          @if (academicActivityBars().length === 0) {
+            <p class="empty-msg">Aucune séance ni ressource enregistrée cette semaine.</p>
+          } @else {
+            <div class="bars-list">
+              @for (bar of academicActivityBars(); track bar.label) {
+                <div class="bar-item">
+                  <div class="bar-meta">
+                    <span class="bar-label">{{ bar.label }}</span>
+                    <strong>{{ bar.valueText }}</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Corps professoral par spécialité</h2>
+            <a routerLink="/teachers" class="panel-link">Enseignants →</a>
+          </div>
+          @if (teacherSpecialtyBars().length === 0) {
+            <p class="empty-msg">Aucun enseignant actif enregistré pour le moment.</p>
+          } @else {
+            <div class="bars-list">
+              @for (bar of teacherSpecialtyBars(); track bar.label) {
+                <div class="bar-item">
+                  <div class="bar-meta">
+                    <span class="bar-label">{{ bar.label }}</span>
+                    <strong>{{ bar.valueText }}</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      </div>
+    }
+
     <!-- PGDI2026-102 : candidatures de stage (indicateurs de GET /api/dashboard/stats) -->
     @if (isManager() || isStudent()) {
       @if (serverStats(); as ss) {
