@@ -503,9 +503,148 @@ a.apps-figure:hover {
   font-weight: 700;
 }
 
+/* Executive Multi-Pole Tabs & Sections (PGDI2026-103) */
+.pole-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+
+.pole-tab {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pole-tab:hover {
+  color: #0f2350;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.pole-tab.active {
+  background: #ffffff;
+  color: #14264b;
+  box-shadow: 0 2px 8px rgba(15, 35, 80, 0.08);
+}
+
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: #f8fafd;
+  border: 1px solid #e2e8f0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sec-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #14264b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #14264b;
+}
+
+.section-head p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #5d6b82;
+}
+
+.section-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sec-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #dbe4f2;
+  color: #1e3a8a;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sec-link:hover {
+  border-color: #2455d6;
+  background: #eff4ff;
+}
+
+.sec-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dbe4f2;
+  color: #14264b;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.sec-badge.unread {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 @media (max-width: 1120px) {
   .apps-grid,
   .apps-grid.two {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .dash-section {
+    padding: 16px;
   }
 }

@@ -37,228 +37,389 @@
       }
     </div>
 
-    <!-- Graphiques analytiques -->
-    <div class="charts-grid">
+    <ng-template #donutTpl let-segments="segments" let-count="count" let-unit="unit" let-empty="empty">
+      @if (segments.length === 0) {
+        <p class="empty-msg">{{ empty }}</p>
+      } @else {
+        <div class="donut-wrap">
+          <svg class="donut-svg" viewBox="0 0 136 136" aria-hidden="true">
+            <circle class="donut-track" cx="68" cy="68" r="52"></circle>
+            @for (seg of segments; track seg.label) {
+              <circle
+                class="donut-seg"
+                cx="68"
+                cy="68"
+                r="52"
+                [attr.stroke]="seg.color"
+                [attr.stroke-dasharray]="seg.dashArray"
+                [attr.stroke-dashoffset]="seg.dashOffset">
+              </circle>
+            }
+          </svg>
+          <div class="donut-center">
+            <strong>{{ count }}</strong>
+            <span>{{ unit }}</span>
+          </div>
+        </div>
+
+        <ul class="legend-list">
+          @for (seg of segments; track seg.label) {
+            <li>
+              <span class="legend-dot" [style.background]="seg.color"></span>
+              <span class="legend-name">{{ seg.label }}</span>
+              <strong class="legend-val">{{ seg.count }} ({{ seg.pct }} %)</strong>
+            </li>
+          }
+        </ul>
+      }
+    </ng-template>
+
+    <ng-template #barsTpl let-bars="bars" let-empty="empty">
+      @if (bars.length === 0) {
+        <p class="empty-msg">{{ empty }}</p>
+      } @else {
+        <div class="bars-list">
+          @for (bar of bars; track bar.label) {
+            <div class="bar-item">
+              <div class="bar-meta">
+                <span class="bar-label">{{ bar.label }}</span>
+                <strong>{{ bar.valueText }}</strong>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </ng-template>
+
+    <ng-template #announcementsPanelTpl>
       <article class="panel">
         <div class="panel-head">
-          <h2>{{ donutTitle() }}</h2>
+          <h2>Dernières annonces du département</h2>
+          <a routerLink="/actualites" class="panel-link">Actualités &amp; Veille →</a>
         </div>
-        @if (donutSegments().length === 0) {
-          <p class="empty-msg">Aucune donnée analytique disponible pour le moment.</p>
+        @if (recentAnnouncements().length === 0) {
+          <p class="empty-msg">Aucune annonce publiée pour le moment.</p>
         } @else {
-          <div class="donut-wrap">
-            <svg class="donut-svg" viewBox="0 0 136 136" aria-hidden="true">
-              <circle class="donut-track" cx="68" cy="68" r="52"></circle>
-              @for (seg of donutSegments(); track seg.label) {
-                <circle
-                  class="donut-seg"
-                  cx="68"
-                  cy="68"
-                  r="52"
-                  [attr.stroke]="seg.color"
-                  [attr.stroke-dasharray]="seg.dashArray"
-                  [attr.stroke-dashoffset]="seg.dashOffset">
-                </circle>
-              }
-            </svg>
-            <div class="donut-center">
-              <strong>{{ donutCenterLabel().count }}</strong>
-              <span>{{ donutCenterLabel().text }}</span>
-            </div>
-          </div>
-
-          <ul class="legend-list">
-            @for (seg of donutSegments(); track seg.label) {
+          <ul class="item-list">
+            @for (ann of recentAnnouncements(); track ann.id) {
               <li>
-                <span class="legend-dot" [style.background]="seg.color"></span>
-                <span class="legend-name">{{ seg.label }}</span>
-                <strong class="legend-val">{{ seg.count }} ({{ seg.pct }} %)</strong>
+                <div class="item-main">
+                  <strong>{{ ann.title }}</strong>
+                  <span>{{ ann.publishedAt | date: 'dd/MM/yyyy' }}{{ ann.authorName ? ' · ' + ann.authorName : '' }}</span>
+                </div>
+                <span class="pill" [class.urgent]="ann.priority === 'URGENTE'" [class.pinned]="ann.pinned">
+                  {{ ann.pinned ? 'Épinglée' : priorityLabels[ann.priority] }}
+                </span>
               </li>
             }
           </ul>
         }
       </article>
+    </ng-template>
 
-      <article class="panel">
-        <div class="panel-head">
-          <h2>{{ barTitle() }}</h2>
-        </div>
-        @if (barMetrics().length === 0) {
-          <p class="empty-msg">Aucune statistique chiffrée disponible pour le moment.</p>
-        } @else {
-          <div class="bars-list">
-            @for (bar of barMetrics(); track bar.label) {
-              <div class="bar-item">
-                <div class="bar-meta">
-                  <span class="bar-label">{{ bar.label }}</span>
-                  <strong>{{ bar.valueText }}</strong>
-                </div>
-                <div class="bar-track">
-                  <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </article>
-    </div>
-
-    <!-- PGDI2026-103 : activité pédagogique & corps professoral (Chef / Admin) -->
     @if (isManager()) {
+      <!-- Barre de sélection des pôles (Chef de département / Admin) -->
+      <div class="pole-tabs" role="tablist" aria-label="Domaines du tableau de bord">
+        @for (tab of poleTabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            class="pole-tab"
+            [class.active]="activePole() === tab.id"
+            [attr.aria-selected]="activePole() === tab.id"
+            (click)="setPole(tab.id)">
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <!-- Pôle 01 : Scolarité, Étudiants & Filières -->
+      @if (showPole('students')) {
+        <section class="dash-section">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="sec-num">01</span>
+              <div>
+                <h2>Scolarité, Étudiants &amp; Examens</h2>
+                <p>Répartition des inscriptions par filière, structure pédagogique et épreuves programmées.</p>
+              </div>
+            </div>
+            <div class="section-links">
+              <a routerLink="/students" class="sec-link">Étudiants →</a>
+              <a routerLink="/inscriptions" class="sec-link">Inscriptions →</a>
+              <a routerLink="/examens" class="sec-link">Examens →</a>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Répartition des inscriptions par filière</h2>
+                <a routerLink="/inscriptions" class="panel-link">Détails →</a>
+              </div>
+              <ng-container *ngTemplateOutlet="donutTpl; context: {
+                segments: studentFiliereSegments(),
+                count: enrollments().length,
+                unit: enrollments().length <= 1 ? 'Inscrit' : 'Inscrits',
+                empty: 'Aucune inscription enregistrée par filière pour le moment.'
+              }" />
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Indicateurs académiques &amp; effectifs</h2>
+                <a routerLink="/groupes" class="panel-link">Groupes →</a>
+              </div>
+              <ng-container *ngTemplateOutlet="barsTpl; context: {
+                bars: scolariteBars(),
+                empty: 'Aucune donnée de scolarité disponible pour le moment.'
+              }" />
+            </article>
+          </div>
+        </section>
+      }
+
+      <!-- Pôle 02 : Corps professoral & Planning -->
+      @if (showPole('teachers')) {
+        <section class="dash-section">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="sec-num">02</span>
+              <div>
+                <h2>Corps professoral, Planning &amp; Ressources</h2>
+                <p>{{ teacherTitleSummary() || 'Spécialités des enseignants actifs et volume horaire hebdomadaire.' }}</p>
+              </div>
+            </div>
+            <div class="section-links">
+              <a routerLink="/teachers" class="sec-link">Enseignants →</a>
+              <a routerLink="/emploi-du-temps" class="sec-link">Emploi du temps →</a>
+              <a routerLink="/ressources" class="sec-link">Ressources →</a>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Corps professoral par spécialité</h2>
+                <a routerLink="/teachers" class="panel-link">Enseignants →</a>
+              </div>
+              <ng-container *ngTemplateOutlet="barsTpl; context: {
+                bars: teacherSpecialtyBars(),
+                empty: 'Aucun enseignant actif enregistré pour le moment.'
+              }" />
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Planning hebdomadaire &amp; Ressources</h2>
+                <a routerLink="/emploi-du-temps" class="panel-link">Emploi du temps →</a>
+              </div>
+              <ng-container *ngTemplateOutlet="barsTpl; context: {
+                bars: academicActivityBars(),
+                empty: 'Aucune séance ni ressource enregistrée cette semaine.'
+              }" />
+            </article>
+          </div>
+        </section>
+      }
+
+      <!-- Pôle 03 : Stages, PFE & Insertion -->
+      @if (showPole('stages')) {
+        <section class="dash-section">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="sec-num">03</span>
+              <div>
+                <h2>Stages, PFE &amp; Insertion professionnelle</h2>
+                <p>Suivi des conventions PFE, validations en attente et candidatures étudiantes.</p>
+              </div>
+            </div>
+            <div class="section-links">
+              <a routerLink="/stages/validation" class="sec-link">Valider stages / PFE →</a>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Stages &amp; PFE par statut</h2>
+                <a routerLink="/stages/validation" class="panel-link">Pipeline →</a>
+              </div>
+              <ng-container *ngTemplateOutlet="donutTpl; context: {
+                segments: donutSegments(),
+                count: donutCenterLabel().count,
+                unit: donutCenterLabel().text,
+                empty: 'Aucune convention de stage enregistrée pour le moment.'
+              }" />
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Stages &amp; PFE en attente d’action</h2>
+                <a routerLink="/stages/validation" class="panel-link">Tout gérer →</a>
+              </div>
+              @if (pendingInternships().length === 0) {
+                <p class="empty-msg">Aucune convention en attente de validation ou d’encadrant.</p>
+              } @else {
+                <ul class="item-list">
+                  @for (st of pendingInternships(); track st.id) {
+                    <li>
+                      <div class="item-main">
+                        <strong>{{ st.subject }}</strong>
+                        <span>{{ st.studentName }} · {{ st.companyName }}</span>
+                      </div>
+                      <span class="pill" [class.warn]="st.status === 'PENDING_VALIDATION'">
+                        {{ internshipStatusLabels[st.status] }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </article>
+          </div>
+
+          @if (serverStats(); as ss) {
+            <article class="panel apps-panel">
+              <div class="panel-head">
+                <h2>Candidatures de stage des étudiants</h2>
+                <a routerLink="/stages/validation" class="panel-link">Stages &amp; PFE →</a>
+              </div>
+              <div class="apps-grid two">
+                <div class="apps-figures">
+                  <div class="apps-figure">
+                    <strong>{{ applicationsTotal() }}</strong>
+                    <span>Offres suivies</span>
+                    <small>favoris et candidatures confondus</small>
+                  </div>
+                  <div class="apps-figure">
+                    <strong>{{ ss.studentsTrackingOffers }}</strong>
+                    <span>Étudiant(s) actif(s)</span>
+                    <small>suivent au moins une offre</small>
+                  </div>
+                </div>
+                <ng-container *ngTemplateOutlet="barsTpl; context: {
+                  bars: applicationBars(),
+                  empty: 'Aucun étudiant ne suit encore d’offre de stage.'
+                }" />
+              </div>
+            </article>
+          }
+        </section>
+      }
+
+      <!-- Pôle 04 : Infrastructure, Salles & Communication -->
+      @if (showPole('infra')) {
+        <section class="dash-section">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="sec-num">04</span>
+              <div>
+                <h2>Infrastructure, Salles &amp; Communication</h2>
+                <p>Capacité d’accueil du parc informatique, annonces officielles et messages entrants.</p>
+              </div>
+            </div>
+            <div class="section-links">
+              <a routerLink="/salles" class="sec-link">Parc des salles →</a>
+              <a routerLink="/contact/messages" class="sec-link">
+                Messages reçus
+                <span class="sec-badge" [class.unread]="unreadContactsCount() > 0">{{ unreadContactsCount() }}</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="panel">
+              <div class="panel-head">
+                <h2>Parc des salles &amp; capacité ({{ totalSeatCapacity() }} places actives)</h2>
+                <a routerLink="/salles" class="panel-link">Salles →</a>
+              </div>
+              <ng-container *ngTemplateOutlet="barsTpl; context: {
+                bars: roomsInfraBars(),
+                empty: 'Aucune salle enregistrée pour le moment.'
+              }" />
+            </article>
+
+            <ng-container *ngTemplateOutlet="announcementsPanelTpl" />
+          </div>
+        </section>
+      }
+    } @else {
+      <!-- Vue Enseignant / Étudiant -->
       <div class="charts-grid">
         <article class="panel">
           <div class="panel-head">
-            <h2>Planning hebdomadaire &amp; Ressources</h2>
-            <a routerLink="/emploi-du-temps" class="panel-link">Emploi du temps →</a>
+            <h2>{{ donutTitle() }}</h2>
           </div>
-          @if (academicActivityBars().length === 0) {
-            <p class="empty-msg">Aucune séance ni ressource enregistrée cette semaine.</p>
-          } @else {
-            <div class="bars-list">
-              @for (bar of academicActivityBars(); track bar.label) {
-                <div class="bar-item">
-                  <div class="bar-meta">
-                    <span class="bar-label">{{ bar.label }}</span>
-                    <strong>{{ bar.valueText }}</strong>
-                  </div>
-                  <div class="bar-track">
-                    <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
-                  </div>
-                </div>
-              }
-            </div>
-          }
+          <ng-container *ngTemplateOutlet="donutTpl; context: {
+            segments: donutSegments(),
+            count: donutCenterLabel().count,
+            unit: donutCenterLabel().text,
+            empty: 'Aucune donnée analytique disponible pour le moment.'
+          }" />
         </article>
 
         <article class="panel">
           <div class="panel-head">
-            <h2>Corps professoral par spécialité</h2>
-            <a routerLink="/teachers" class="panel-link">Enseignants →</a>
+            <h2>{{ barTitle() }}</h2>
           </div>
-          @if (teacherSpecialtyBars().length === 0) {
-            <p class="empty-msg">Aucun enseignant actif enregistré pour le moment.</p>
-          } @else {
-            <div class="bars-list">
-              @for (bar of teacherSpecialtyBars(); track bar.label) {
-                <div class="bar-item">
-                  <div class="bar-meta">
-                    <span class="bar-label">{{ bar.label }}</span>
-                    <strong>{{ bar.valueText }}</strong>
-                  </div>
-                  <div class="bar-track">
-                    <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
-                  </div>
-                </div>
-              }
-            </div>
-          }
+          <ng-container *ngTemplateOutlet="barsTpl; context: {
+            bars: barMetrics(),
+            empty: 'Aucune statistique chiffrée disponible pour le moment.'
+          }" />
         </article>
       </div>
-    }
 
-    <!-- PGDI2026-102 : candidatures de stage (indicateurs de GET /api/dashboard/stats) -->
-    @if (isManager() || isStudent()) {
-      @if (serverStats(); as ss) {
-      <article class="panel apps-panel">
-        <div class="panel-head">
-          <h2>{{ isStudent() ? 'Mes candidatures de stage' : 'Candidatures de stage des étudiants' }}</h2>
-          <a [routerLink]="isStudent() ? '/stages/candidatures' : '/stages/validation'" class="panel-link">
-            {{ isStudent() ? 'Gérer mes candidatures →' : 'Stages & PFE →' }}
-          </a>
-        </div>
-        <div class="apps-grid" [class.two]="!isStudent()">
-          <div class="apps-figures">
-            @if (isStudent()) {
-              @for (k of applicationKpis(); track k.key) {
-                <a [routerLink]="k.route" class="apps-figure">
-                  <strong>{{ k.value }}</strong>
-                  <span>{{ k.label }}</span>
-                  <small>{{ k.sub }}</small>
-                </a>
-              }
-            } @else {
-              <div class="apps-figure">
-                <strong>{{ applicationsTotal() }}</strong>
-                <span>Offres suivies</span>
-                <small>favoris et candidatures confondus</small>
+      @if (isStudent()) {
+        @if (serverStats(); as ss) {
+          <article class="panel apps-panel">
+            <div class="panel-head">
+              <h2>Mes candidatures de stage</h2>
+              <a routerLink="/stages/candidatures" class="panel-link">Gérer mes candidatures →</a>
+            </div>
+            <div class="apps-grid">
+              <div class="apps-figures">
+                @for (k of applicationKpis(); track k.key) {
+                  <a [routerLink]="k.route" class="apps-figure">
+                    <strong>{{ k.value }}</strong>
+                    <span>{{ k.label }}</span>
+                    <small>{{ k.sub }}</small>
+                  </a>
+                }
               </div>
-              <div class="apps-figure">
-                <strong>{{ ss.studentsTrackingOffers }}</strong>
-                <span>Étudiant(s) actif(s)</span>
-                <small>suivent au moins une offre</small>
-              </div>
-            }
-          </div>
 
-          @if (applicationBars().length === 0) {
-            <p class="empty-msg">
-              @if (isStudent()) {
-                Aucune offre suivie pour l’instant. <a routerLink="/stages/offres">Parcourir les offres de stage</a> et cliquez sur ☆ pour les garder.
+              @if (applicationBars().length === 0) {
+                <p class="empty-msg">
+                  Aucune offre suivie pour l’instant. <a routerLink="/stages/offres">Parcourir les offres de stage</a> et cliquez sur ☆ pour les garder.
+                </p>
               } @else {
-                Aucun étudiant ne suit encore d’offre de stage.
+                <ng-container *ngTemplateOutlet="barsTpl; context: {
+                  bars: applicationBars(),
+                  empty: 'Aucune offre suivie.'
+                }" />
               }
-            </p>
-          } @else {
-            <div class="bars-list">
-              @for (bar of applicationBars(); track bar.label) {
-                <div class="bar-item">
-                  <div class="bar-meta">
-                    <span class="bar-label">{{ bar.label }}</span>
-                    <strong>{{ bar.valueText }}</strong>
-                  </div>
-                  <div class="bar-track">
-                    <div class="bar-fill" [style.width.%]="bar.percent" [style.background]="bar.color"></div>
-                  </div>
-                </div>
+
+              @if (upcomingApplicationSteps().length) {
+                <ul class="item-list apps-steps">
+                  @for (t of upcomingApplicationSteps(); track t.id) {
+                    <li>
+                      <div class="item-main">
+                        <strong>{{ t.title }}</strong>
+                        <span>{{ t.company }} · prochaine étape le {{ shortDate(t.nextStepAt!) }}</span>
+                      </div>
+                      <span class="pill" [style.color]="applicationStatusColors[t.status]">{{ applicationStatusLabels[t.status] }}</span>
+                    </li>
+                  }
+                </ul>
               }
             </div>
-          }
-
-          @if (isStudent() && upcomingApplicationSteps().length) {
-            <ul class="item-list apps-steps">
-              @for (t of upcomingApplicationSteps(); track t.id) {
-                <li>
-                  <div class="item-main">
-                    <strong>{{ t.title }}</strong>
-                    <span>{{ t.company }} · prochaine étape le {{ shortDate(t.nextStepAt!) }}</span>
-                  </div>
-                  <span class="pill" [style.color]="applicationStatusColors[t.status]">{{ applicationStatusLabels[t.status] }}</span>
-                </li>
-              }
-            </ul>
-          }
-        </div>
-      </article>
+          </article>
+        }
       }
-    }
 
-    <!-- Listes opérationnelles -->
-    <div class="lists-grid">
-      @if (isManager()) {
-        <article class="panel">
-          <div class="panel-head">
-            <h2>Stages &amp; PFE en attente d’action</h2>
-            <a routerLink="/stages/validation" class="panel-link">Tout gérer →</a>
-          </div>
-          @if (pendingInternships().length === 0) {
-            <p class="empty-msg">Aucune convention en attente de validation ou d’encadrant.</p>
-          } @else {
-            <ul class="item-list">
-              @for (st of pendingInternships(); track st.id) {
-                <li>
-                  <div class="item-main">
-                    <strong>{{ st.subject }}</strong>
-                    <span>{{ st.studentName }} · {{ st.companyName }}</span>
-                  </div>
-                  <span class="pill" [class.warn]="st.status === 'PENDING_VALIDATION'">
-                    {{ internshipStatusLabels[st.status] }}
-                  </span>
-                </li>
-              }
-            </ul>
-          }
-        </article>
-      } @else {
+      <div class="lists-grid">
         <article class="panel">
           <div class="panel-head">
             <h2>Prochaines séances &amp; examens</h2>
@@ -289,31 +450,9 @@
             </ul>
           }
         </article>
-      }
 
-      <article class="panel">
-        <div class="panel-head">
-          <h2>Dernières annonces du département</h2>
-          <a routerLink="/actualites" class="panel-link">Actualités &amp; Veille →</a>
-        </div>
-        @if (recentAnnouncements().length === 0) {
-          <p class="empty-msg">Aucune annonce publiée pour le moment.</p>
-        } @else {
-          <ul class="item-list">
-            @for (ann of recentAnnouncements(); track ann.id) {
-              <li>
-                <div class="item-main">
-                  <strong>{{ ann.title }}</strong>
-                  <span>{{ ann.publishedAt | date: 'dd/MM/yyyy' }}{{ ann.authorName ? ' · ' + ann.authorName : '' }}</span>
-                </div>
-                <span class="pill" [class.urgent]="ann.priority === 'URGENTE'" [class.pinned]="ann.pinned">
-                  {{ ann.pinned ? 'Épinglée' : priorityLabels[ann.priority] }}
-                </span>
-              </li>
-            }
-          </ul>
-        }
-      </article>
-    </div>
+        <ng-container *ngTemplateOutlet="announcementsPanelTpl" />
+      </div>
+    }
   }
 </section>

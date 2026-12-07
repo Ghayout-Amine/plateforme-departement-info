@@ -1,5 +1,8 @@
+import { Location } from '@angular/common';
 import { Component, computed, inject, output, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -17,9 +20,29 @@ const ROLE_LABELS: Record<string, string> = {
 })
 export class Header {
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
 
   readonly toggleSidebar = output<void>();
   readonly publicMenuOpen = signal(false);
+  private navDepth = 0;
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => {
+        this.navDepth++;
+        return e.urlAfterRedirects;
+      })
+    ),
+    { initialValue: this.router.url }
+  );
+
+  // Bouton Retour visible dans l'espace connecté dès qu'on quitte le tableau de bord
+  readonly showBack = computed(() => {
+    const clean = (this.currentUrl() || '/').split('?')[0];
+    return clean !== '/dashboard' && clean !== '/';
+  });
 
   readonly roleLabel = computed(() => {
     const role = this.auth.currentRole();
@@ -31,6 +54,14 @@ export class Header {
     if (!user) return 'U';
     return `${user.firstName?.charAt(0) ?? ''}${user.lastName?.charAt(0) ?? ''}`.toUpperCase() || 'U';
   });
+
+  goBack(): void {
+    if (this.navDepth > 0) {
+      this.location.back();
+    } else {
+      this.router.navigateByUrl(this.auth.isLoggedIn() ? '/dashboard' : '/');
+    }
+  }
 
   togglePublicMenu(): void {
     this.publicMenuOpen.update(v => !v);
