@@ -95,4 +95,51 @@ describe('StagesValidation (PGDI2026-100)', () => {
     expect(component.plan.examiner).toBe(5);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Replanifier la soutenance');
   });
+
+  it('PGDI2026-105 : suggère le jury pour le créneau saisi puis pré-remplit le formulaire', () => {
+    const item = {
+      id: 2, subject: 'Application web Spring Boot', internshipType: 'PFE', companyName: 'Atlas', companyCity: 'Oujda',
+      companyCountry: 'MA', startDate: '2026-02-01', endDate: '2026-06-30', status: 'IN_PROGRESS',
+      companyTutorName: null, companyTutorEmail: null, companyTutorPhone: null, declaredAt: '2026-02-01T10:00:00',
+      validationComment: null, validatedAt: null, studentId: 11, studentNumber: 'ETU2026-002', studentName: 'Sara Idrissi',
+      supervisorId: 3, supervisorName: 'Nadia Alami', defense: null,
+    } as unknown as Internship;
+    component.statusFilter = 'IN_PROGRESS';
+    component.load();
+    http.expectOne('/api/internships?status=IN_PROGRESS').flush([item]);
+    fixture.detectChanges();
+
+    component.openPlanning(item);
+    component.plan.defenseDate = '2099-06-20';
+    component.plan.startTime = '09:00';
+    component.plan.endTime = '10:30';
+    component.suggestStaffing(item);
+    const req = http.expectOne('/api/ai/advisor/stages/2/encadrement');
+    expect(req.request.body).toEqual({ defenseDate: '2099-06-20', startTime: '09:00', endTime: '10:30' });
+    req.flush({
+      internshipId: 2,
+      supervisor: { teacherId: 3, name: 'Nadia Alami', specialty: 'IA', role: 'SUPERVISOR', reason: 'Déjà affectée', supervisions: 1, matchScore: 35 },
+      supervisorAlreadyAssigned: true,
+      jury: [
+        { teacherId: 4, name: 'Youssef Bennani', specialty: 'SI', role: 'PRESIDENT', reason: 'PES', supervisions: 0, matchScore: 45 },
+        { teacherId: 5, name: 'Salma Chakir', specialty: 'BD', role: 'EXAMINER', reason: 'BD', supervisions: 2, matchScore: 20 },
+      ],
+      unavailable: [{ teacherId: 9, name: 'Omar Tazi', reason: 'cours « Java » de 09:00 à 10:30' }],
+      slotChecked: true, summary: 'Jury équilibré.', warnings: [], aiGenerated: true, model: 'llama-test',
+      generatedAt: '2026-12-08T10:00:00',
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Jury équilibré.');
+    expect(el.textContent).toContain('créneau vérifié');
+    expect(el.textContent).toContain('1 enseignant(s) écarté(s)');
+
+    const suggestion = component.staffing()[2].data!;
+    component.useJury(item, suggestion);
+    expect(component.plan.president).toBe(4);
+    expect(component.plan.examiner).toBe(5);
+    expect(component.plan.rapporteur).toBeNull();
+    expect(component.plan.defenseDate).toBe('2099-06-20');
+  });
 });

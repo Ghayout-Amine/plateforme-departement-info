@@ -51,6 +51,36 @@ describe('ContactMessages (PGDI2026-99)', () => {
     expect(el.querySelector('.unread')?.textContent).toContain('0 non lu');
   });
 
+  it('PGDI2026-105 : suggère une réponse IA, affiche la catégorie et prépare un e-mail modifiable', async () => {
+    await setup('ADMIN');
+    http.expectOne(r => r.url === '/api/contact' && r.params.get('size') === '10')
+      .flush({ content: [message(1, 'NEW')], totalElements: 1, totalPages: 1, number: 0, size: 10 });
+    http.expectOne(r => r.url === '/api/contact' && r.params.get('size') === '1')
+      .flush({ content: [], totalElements: 1, totalPages: 1, number: 0, size: 1 });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('.summary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el.querySelector('.actions .ai-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-ai-panel .ai-loading')).not.toBeNull();
+
+    http.expectOne(r => r.method === 'POST' && r.url === '/api/ai/advisor/contact/1/suggestion').flush({
+      messageId: 1, category: 'INSCRIPTION', categoryLabel: 'Inscription & admission', priority: 'HAUTE',
+      summary: 'Demande des dates d’inscription.', replySubject: 'Re : Inscription Master',
+      replyDraft: 'Bonjour Sara,\nLes inscriptions ouvrent bientôt.', model: 'llama-test', cached: false,
+      generatedAt: '2026-12-08T10:00:00'
+    });
+    fixture.detectChanges();
+
+    expect(el.querySelector('.subject .ai-cat')?.textContent).toContain('Inscription & admission');
+    expect((el.querySelector('.ai-draft') as HTMLTextAreaElement).value).toContain('Bonjour Sara');
+    const mail = el.querySelector('app-ai-panel a.primary-button') as HTMLAnchorElement;
+    expect(mail.getAttribute('href')).toContain('mailto:sara@exemple.ma');
+    expect(mail.getAttribute('href')).toContain(encodeURIComponent('Les inscriptions ouvrent bientôt.'));
+  });
+
   it('refuse l’accès aux étudiants sans appeler l’API', async () => {
     await setup('ETUDIANT');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('réservée à l’administration');

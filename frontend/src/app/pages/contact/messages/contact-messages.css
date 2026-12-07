@@ -281,3 +281,62 @@ button:disabled {
     padding-left: 18px;
   }
 }
+
+/* PGDI2026-105 : classement et brouillon IA */
+.subject .ai-cat { margin-left: 6px; }
+
+.ai-cat,
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #efeaff;
+  color: #4b34c4;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ai-cat.prio-HAUTE,
+.ai-chip.prio-HAUTE { background: var(--pgdi-danger-bg); color: #991b1b; }
+.ai-chip.prio-NORMALE { background: var(--pgdi-primary-soft); color: var(--pgdi-primary); }
+.ai-cat.prio-BASSE,
+.ai-chip.prio-BASSE { background: #f1f5f9; color: #475569; }
+
+.ai-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ai-summary {
+  margin: 0 0 10px;
+  color: var(--pgdi-text-secondary);
+}
+
+.ai-draft-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pgdi-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ai-draft {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--pgdi-border);
+  border-radius: var(--pgdi-radius-sm);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ai-draft:focus {
+  outline: 2px solid var(--pgdi-primary-soft);
+  border-color: var(--pgdi-primary);
+}

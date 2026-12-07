@@ -160,3 +160,30 @@ textarea {
     width: 100% !important;
   }
 }
+
+/* PGDI2026-105 : bouton d'action IA (dégradé discret, réutilisé sur les 4 pages) */
+.ai-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid #d9d0fb;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f5f2ff, #edf3ff);
+  color: #4b34c4;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 750;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ai-action:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ebe5ff, #e0eaff);
+  box-shadow: 0 6px 16px rgba(91, 66, 214, 0.16);
+  transform: translateY(-1px);
+}
+
+.ai-action:disabled { opacity: 0.6; cursor: wait; }
+.ai-action .ai-icon { font-size: 13px; }

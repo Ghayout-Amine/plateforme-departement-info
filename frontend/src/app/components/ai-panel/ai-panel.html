@@ -1,0 +1,29 @@
+<section class="ai-panel" [class.compact]="compact()" aria-live="polite" [attr.aria-busy]="loading()">
+  <header class="ai-head">
+    <span class="ai-spark" aria-hidden="true">✦</span>
+    <strong>{{ heading() }}</strong>
+    <button type="button" class="ai-close" (click)="closed.emit()" aria-label="Fermer l’analyse IA">×</button>
+  </header>
+
+  @if (loading()) {
+    <div class="ai-loading">
+      <span class="ai-line w90"></span>
+      <span class="ai-line w75"></span>
+      <span class="ai-line w60"></span>
+      <p>{{ loadingText() }}</p>
+    </div>
+  } @else if (error()) {
+    <div class="ai-error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="ai-retry" (click)="retry.emit()">Réessayer</button>
+    </div>
+  } @else {
+    <div class="ai-body">
+      <ng-content />
+    </div>
+    <footer class="ai-foot">
+      Généré par IA@if (model()) { · {{ model() }} }@if (cached()) { · réponse déjà calculée }
+      · <span>à vérifier avant utilisation</span>
+    </footer>
+  }
+</section>

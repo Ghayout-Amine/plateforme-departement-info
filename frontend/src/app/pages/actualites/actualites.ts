@@ -1,10 +1,15 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable, of, switchMap } from 'rxjs';
 import { ActualiteService } from '../../services/actualite.service';
 import { AuthService } from '../../services/auth.service';
 import { UiFeedbackService } from '../../services/ui-feedback.service';
+import { AiAdvisorService, aiErrorMessage } from '../../services/ai-advisor.service';
+import { ArticleSummary } from '../../models/ai-advisor.model';
+import { AiPanel } from '../../components/ai-panel/ai-panel';
+import { AiState, aiDone, aiFailed, aiLoading, withoutKey } from '../../utils/ai-state';
 import {
   Announcement,
   AnnouncementMediaType,
@@ -33,7 +38,7 @@ type MediaMode = 'NONE' | 'FILE' | 'URL';
 @Component({
   selector: 'app-actualites',
   standalone: true,
-  imports: [FormsModule, DatePipe, AnnouncementCarousel, AnnouncementMedia],
+  imports: [FormsModule, DatePipe, RouterLink, AnnouncementCarousel, AnnouncementMedia, AiPanel],
   templateUrl: './actualites.html',
   styleUrl: './actualites.css'
 })
@@ -41,6 +46,7 @@ export class Actualites implements OnInit {
   private readonly actualiteService = inject(ActualiteService);
   private readonly auth = inject(AuthService);
   private readonly ui = inject(UiFeedbackService);
+  private readonly aiAdvisor = inject(AiAdvisorService);
 
   readonly priorityLabels = PRIORITY_LABELS;
   readonly priorities = Object.keys(PRIORITY_LABELS) as AnnouncementPriority[];
@@ -49,6 +55,10 @@ export class Actualites implements OnInit {
     const role = this.auth.currentRole();
     return this.auth.isLoggedIn() && (role === 'ADMIN' || role === 'CHEF_DEPARTEMENT');
   });
+
+  // PGDI2026-105 : résumés IA des articles de veille (un état par lien d'article)
+  readonly isLoggedIn = computed(() => this.auth.isLoggedIn());
+  readonly summaries = signal<Record<string, AiState<ArticleSummary>>>({});
 
   // Annonces
   readonly announcements = signal<Announcement[]>([]);
@@ -391,5 +401,22 @@ export class Actualites implements OnInit {
     if (err.status === 400 && err.error?.errors) return Object.values(err.error.errors).join(' ');
     if (err.error?.message) return err.error.message;
     return fallback;
+  }
+
+  // ---------- PGDI2026-105 : « Résumer en français (IA) » ----------
+
+  summarize(art: TechArticle): void {
+    if (this.summaries()[art.link]?.loading) return;
+    this.summaries.update(m => ({ ...m, [art.link]: aiLoading<ArticleSummary>() }));
+    this.aiAdvisor
+      .summarizeArticle({ link: art.link, title: art.title, summary: art.summary, source: art.source })
+      .subscribe({
+        next: data => this.summaries.update(m => ({ ...m, [art.link]: aiDone(data) })),
+        error: err => this.summaries.update(m => ({ ...m, [art.link]: aiFailed<ArticleSummary>(aiErrorMessage(err)) })),
+      });
+  }
+
+  closeSummary(link: string): void {
+    this.summaries.update(m => withoutKey(m, link));
   }
 }

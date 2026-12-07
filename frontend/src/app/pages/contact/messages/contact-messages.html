@@ -48,7 +48,12 @@
                 <strong>{{ m.fullName }}</strong>
                 <span class="email">{{ m.email }}</span>
               </span>
-              <span class="subject">{{ m.subject }}</span>
+              <span class="subject">
+                {{ m.subject }}
+                @if (suggestions()[m.id]?.data; as sg) {
+                  <span [class]="'ai-cat prio-' + sg.priority" [title]="priorityLabels[sg.priority]">{{ sg.categoryLabel }}</span>
+                }
+              </span>
               <span class="status" [class.status-new]="m.status === 'NEW'">{{ statusLabels[m.status] }}</span>
               <time>{{ m.createdAt | date: 'dd/MM/yyyy HH:mm' }}</time>
             </button>
@@ -63,7 +68,39 @@
                     </button>
                   }
                   <a class="ghost-button" [href]="replyLink(m)">Répondre par e-mail</a>
+                  @if (!suggestions()[m.id]) {
+                    <button type="button" class="ai-action" (click)="suggest(m, $event)">
+                      <span class="ai-icon" aria-hidden="true">✦</span> Suggérer une réponse &amp; classer
+                    </button>
+                  }
                 </div>
+
+                <!-- PGDI2026-105 : classement + brouillon proposé par l'IA, validé et envoyé par un humain -->
+                @if (suggestions()[m.id]; as st) {
+                  <app-ai-panel heading="Classement et brouillon de réponse" [loading]="st.loading" [error]="st.error"
+                                [model]="st.data?.model ?? null" [cached]="st.data?.cached ?? false"
+                                loadingText="Analyse du message et rédaction d’un brouillon…"
+                                (retry)="suggest(m)" (closed)="closeSuggestion(m)">
+                    @if (st.data; as sg) {
+                      <div class="ai-meta">
+                        <span class="ai-chip">{{ sg.categoryLabel }}</span>
+                        <span [class]="'ai-chip prio-' + sg.priority">{{ priorityLabels[sg.priority] }}</span>
+                      </div>
+                      @if (sg.summary) { <p class="ai-summary">{{ sg.summary }}</p> }
+                      @if (sg.category === 'INDESIRABLE') {
+                        <p class="ai-summary">Message probablement indésirable : aucune réponse n’est proposée.</p>
+                      } @else {
+                        <label class="ai-draft-label" [attr.for]="'draft-' + m.id">Brouillon (modifiable avant envoi)</label>
+                        <textarea class="ai-draft" [id]="'draft-' + m.id" rows="11" maxlength="3000"
+                                  [value]="draftOf(m)" (input)="editDraft(m, $any($event.target).value)"></textarea>
+                        <div class="actions">
+                          <a class="primary-button" [href]="draftReplyLink(m, sg)">Ouvrir dans la messagerie</a>
+                          <button type="button" class="ghost-button" (click)="copyDraft(m)">Copier le brouillon</button>
+                        </div>
+                      }
+                    }
+                  </app-ai-panel>
+                }
               </div>
             }
           </li>

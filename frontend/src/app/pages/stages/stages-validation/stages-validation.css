@@ -47,3 +47,26 @@ select, textarea { padding: 8px 10px; border: 1px solid #c4cbd8; border-radius: 
 .plan-box label.wide { grid-column: 1 / -1; }
 .plan-box input, .plan-box select { padding: 8px 10px; border: 1px solid var(--pgdi-border); border-radius: 6px; font: inherit; background: var(--pgdi-surface); }
 .hint { color: var(--pgdi-text-secondary); font-size: 0.85rem; margin: 10px 0 0; }
+
+/* PGDI2026-105 : suggestions IA encadrant & jury */
+.ai-summary { margin: 0 0 8px; color: var(--pgdi-text-secondary); }
+.ai-warning {
+  margin: 0 0 8px; padding: 6px 10px; border-radius: 6px;
+  background: var(--pgdi-warning-bg); color: #92400e; font-size: 0.85rem;
+}
+.pick-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pick-title { margin: 12px 0 6px; font-size: 0.85rem; color: var(--pgdi-navy); }
+.slot-ok { color: var(--pgdi-success); font-weight: 600; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.pick {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 12px;
+  border: 1px solid var(--pgdi-border); border-radius: var(--pgdi-radius-sm); background: var(--pgdi-surface-subtle);
+}
+.pick-role { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #6d4fe0; }
+.pick-meta { font-size: 0.8rem; color: var(--pgdi-text-secondary); }
+.pick-reason { font-size: 0.85rem; }
+.ok.small { padding: 6px 12px; font-size: 0.85rem; }
+.unavailable { margin-top: 10px; font-size: 0.85rem; color: var(--pgdi-text-secondary); }
+.unavailable summary { cursor: pointer; font-weight: 600; }
+.unavailable ul { margin: 6px 0 0; padding-left: 18px; }
+.plan-box .ai-action { margin-top: 10px; }

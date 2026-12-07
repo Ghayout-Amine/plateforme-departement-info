@@ -228,28 +228,59 @@
       } @else {
         <div class="articles">
           @for (art of filteredArticles(); track art.link) {
-            <a class="article" [href]="art.link" target="_blank" rel="noopener noreferrer">
-              <div class="thumb" [class.thumb-academic]="!art.imageUrl">
-                @if (art.imageUrl) {
-                  <img [src]="art.imageUrl" alt="" loading="lazy" (error)="hideImage($event)">
-                } @else {
-                  <span class="thumb-placeholder">{{ art.source }}</span>
-                }
-              </div>
-              <div class="article-body">
-                <span class="meta">
-                  {{ art.source }}
-                  @if (art.publishedAt) {
-                    <span> · {{ art.publishedAt | date: 'dd/MM/yyyy' }}</span>
+            @let sum = summaries()[art.link];
+            <div class="article-card" [class.with-ai]="!!sum">
+              <a class="article" [href]="art.link" target="_blank" rel="noopener noreferrer">
+                <div class="thumb" [class.thumb-academic]="!art.imageUrl">
+                  @if (art.imageUrl) {
+                    <img [src]="art.imageUrl" alt="" loading="lazy" (error)="hideImage($event)">
+                  } @else {
+                    <span class="thumb-placeholder">{{ art.source }}</span>
                   }
-                </span>
-                <h3>{{ art.title }}</h3>
-                @if (art.summary) {
-                  <p>{{ art.summary }}</p>
+                </div>
+                <div class="article-body">
+                  <span class="meta">
+                    {{ art.source }}
+                    @if (art.publishedAt) {
+                      <span> · {{ art.publishedAt | date: 'dd/MM/yyyy' }}</span>
+                    }
+                  </span>
+                  <h3>{{ art.title }}</h3>
+                  @if (art.summary) {
+                    <p>{{ art.summary }}</p>
+                  }
+                  <span class="read">Lire l’article ↗</span>
+                </div>
+              </a>
+              <!-- PGDI2026-105 : résumé IA en français (3 points clés) -->
+              <div class="article-ai">
+                @if (!isLoggedIn()) {
+                  <a routerLink="/login" class="ai-login">✦ Se connecter pour résumer avec l’IA</a>
+                } @else if (!sum) {
+                  <button type="button" class="ai-action" (click)="summarize(art)">
+                    <span class="ai-icon" aria-hidden="true">✦</span> Résumer en français (IA)
+                  </button>
+                } @else {
+                  <app-ai-panel heading="Résumé en 3 points" [compact]="true" [loading]="sum.loading" [error]="sum.error"
+                                [model]="sum.data?.model ?? null" [cached]="sum.data?.cached ?? false"
+                                loadingText="Lecture et résumé de l’article…"
+                                (retry)="summarize(art)" (closed)="closeSummary(art.link)">
+                    @if (sum.data; as d) {
+                      <ol class="ai-points">
+                        @for (p of d.keyPoints; track $index) { <li>{{ p }}</li> }
+                      </ol>
+                      @if (d.whyItMatters) { <p class="ai-why"><strong>Pour vous :</strong> {{ d.whyItMatters }}</p> }
+                      @if (d.level || d.tags.length) {
+                        <div class="ai-tags">
+                          @if (d.level) { <span class="ai-level">{{ d.level }}</span> }
+                          @for (t of d.tags; track t) { <span class="ai-tag">#{{ t }}</span> }
+                        </div>
+                      }
+                    }
+                  </app-ai-panel>
                 }
-                <span class="read">Lire l’article ↗</span>
               </div>
-            </a>
+            </div>
           }
         </div>
       }
