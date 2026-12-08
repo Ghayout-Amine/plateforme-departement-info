@@ -20,6 +20,11 @@ import { TeacherService } from '../../../services/teacher.service';
 import { Teacher } from '../../../models/teacher.model';
 import { getCountryName } from '../../../models/country.model';
 import { today as localToday } from '../../../utils/dates';
+import { AiAdvisorService, aiErrorMessage } from '../../../services/ai-advisor.service';
+import { STAFFING_ROLE_LABELS, StaffingSuggestion } from '../../../models/ai-advisor.model';
+import { AiPanel } from '../../../components/ai-panel/ai-panel';
+import { AiState, aiDone, aiFailed, aiLoading, withoutKey } from '../../../utils/ai-state';
+import { juryToPlan, knownTeacherIds, slotFromPlan } from '../../../utils/ai-advisor.utils';
 import { downloadResponse } from '../../../utils/download-response';
 import { httpErrorMessage } from '../../../utils/http-error-message';
 
@@ -27,7 +32,7 @@ import { httpErrorMessage } from '../../../utils/http-error-message';
 // les valide ou les refuse (motif obligatoire en cas de refus).
 @Component({
   selector: 'app-stages-validation',
-  imports: [FormsModule, DatePipe, DefenseInfo],
+  imports: [FormsModule, DatePipe, DefenseInfo, AiPanel],
   templateUrl: './stages-validation.html',
   styleUrl: './stages-validation.css',
 })
@@ -36,6 +41,7 @@ export class StagesValidation implements OnInit {
   private readonly teacherService = inject(TeacherService);
   private readonly salleService = inject(SalleService);
   private readonly ui = inject(UiFeedbackService);
+  private readonly aiAdvisor = inject(AiAdvisorService);
   private readonly auth = inject(AuthService);
   readonly downloadingDefenseId = signal<number | null>(null);
 
@@ -67,6 +73,10 @@ export class StagesValidation implements OnInit {
   readonly rejectingId = signal<number | null>(null);
   rejectReason = '';
   readonly rejectError = signal('');
+
+  // PGDI2026-105 : suggestions IA encadrant & jury (une par dossier)
+  readonly roleLabels = STAFFING_ROLE_LABELS;
+  readonly staffing = signal<Record<string, AiState<StaffingSuggestion>>>({});
 
   ngOnInit(): void {
     this.load();
@@ -238,6 +248,8 @@ export class StagesValidation implements OnInit {
     this.internshipService.assignSupervisor(item.id, Number(teacherId)).subscribe({
       next: (updated) => {
         this.notice.set(`Encadrant affecté : ${updated.supervisorName}. Le stage est en cours.`);
+        // PGDI2026-105 : la suggestion affichée date d'avant l'affectation → on l'efface
+        this.closeStaffing(item);
         this.load();
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Affectation impossible pour le moment.'),
@@ -333,5 +345,57 @@ export class StagesValidation implements OnInit {
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Décision impossible pour le moment.'),
     });
+  }
+
+  // ---------- PGDI2026-105 : « Suggérer encadrant & jury » ----------
+
+  /** Un dossier validé ou en cours peut recevoir des suggestions. */
+  canSuggest(item: Internship): boolean {
+    return item.status === 'VALIDATED' || item.status === 'IN_PROGRESS';
+  }
+
+  /**
+   * Demande une suggestion. Si le formulaire de soutenance de ce dossier est ouvert avec un créneau complet,
+   * le serveur écarte les enseignants déjà pris (cours ou autre soutenance) sur ce créneau.
+   */
+  suggestStaffing(item: Internship): void {
+    if (this.staffing()[item.id]?.loading) return;
+    const slot = this.planningId() === item.id ? slotFromPlan(this.plan) : null;
+    this.staffing.update(s => ({ ...s, [item.id]: aiLoading<StaffingSuggestion>() }));
+    this.aiAdvisor.suggestStaffing(item.id, slot ?? {}).subscribe({
+      next: data => this.staffing.update(s => ({ ...s, [item.id]: aiDone(data) })),
+      error: err => this.staffing.update(s => ({ ...s, [item.id]: aiFailed<StaffingSuggestion>(aiErrorMessage(err)) })),
+    });
+  }
+
+  closeStaffing(item: Internship): void {
+    this.staffing.update(s => withoutKey(s, item.id));
+  }
+
+  /** Pré-remplit la liste « Affecter un encadrant » (l'affectation reste à valider par le bouton existant). */
+  useSupervisor(item: Internship, suggestion: StaffingSuggestion): void {
+    if (!suggestion.supervisor || !this.isKnown(suggestion)) return;
+    this.selectedTeacher[item.id] = suggestion.supervisor.teacherId;
+    this.ui.success(`Encadrant pré-sélectionné : ${suggestion.supervisor.name}. Cliquez sur « Affecter » pour confirmer.`);
+  }
+
+  /** Pré-remplit le jury dans le formulaire de soutenance (ouvert si besoin, créneau conservé). */
+  useJury(item: Internship, suggestion: StaffingSuggestion): void {
+    if (!suggestion.jury.length || !this.isKnown(suggestion)) return;
+    if (this.planningId() !== item.id) {
+      this.openPlanning(item);
+    }
+    this.plan = { ...this.plan, ...juryToPlan(suggestion.jury) };
+    this.ui.success('Jury pré-rempli : vérifiez le créneau puis enregistrez la soutenance.');
+  }
+
+  canUseJury(item: Internship): boolean {
+    return this.canPlan(item) || this.canReplan(item);
+  }
+
+  private isKnown(suggestion: StaffingSuggestion): boolean {
+    if (knownTeacherIds(suggestion, this.teachers().map(t => t.id))) return true;
+    this.ui.error('La liste des enseignants a changé : rechargez la page puis relancez la suggestion.');
+    return false;
   }
 }

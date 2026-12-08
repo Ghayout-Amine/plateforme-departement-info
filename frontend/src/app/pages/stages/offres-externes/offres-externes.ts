@@ -5,6 +5,11 @@ import { JobOfferService } from '../../../services/job-offer.service';
 import { ApplicationTrackingService } from '../../../services/application-tracking.service';
 import { AuthService } from '../../../services/auth.service';
 import { UiFeedbackService } from '../../../services/ui-feedback.service';
+import { AiAdvisorService, aiErrorMessage } from '../../../services/ai-advisor.service';
+import { OfferAnalysis } from '../../../models/ai-advisor.model';
+import { AiPanel } from '../../../components/ai-panel/ai-panel';
+import { AiState, aiDone, aiFailed, aiLoading, withoutKey } from '../../../utils/ai-state';
+import { scoreTone, wordCount } from '../../../utils/ai-advisor.utils';
 import { APPLICATION_STATUS_LABELS, ApplicationStatus, ApplicationTracking } from '../../../models/application-tracking.model';
 import { frDate, indexByUrl, isApplied, toTrackingRequest } from '../candidatures/candidatures.utils';
 import { JobOffer, JobOfferSort, QUICK_SEARCHES, SUGGESTED_LOCATIONS } from '../../../models/job-offer.model';
@@ -17,7 +22,7 @@ const PAGE_SIZE = 10;
 // dans le navigateur, sans nouvel appel. Les critères sont gardés dans l'URL (?q=...&lieu=...).
 @Component({
   selector: 'app-offres-externes',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AiPanel],
   templateUrl: './offres-externes.html',
   styleUrl: './offres-externes.css',
 })
@@ -28,12 +33,19 @@ export class OffresExternes implements OnInit {
   private readonly trackingService = inject(ApplicationTrackingService);
   private readonly auth = inject(AuthService);
   private readonly ui = inject(UiFeedbackService);
+  private readonly aiAdvisor = inject(AiAdvisorService);
 
   readonly quickSearches = QUICK_SEARCHES;
   readonly locations = SUGGESTED_LOCATIONS;
   readonly relativeDate = relativeDate;
   readonly statusLabels = APPLICATION_STATUS_LABELS;
   readonly frDate = frDate;
+  readonly scoreTone = scoreTone;
+  readonly wordCount = wordCount;
+
+  // PGDI2026-105 : analyse IA de compatibilité offre / profil (une par offre), lettre modifiable
+  readonly analyses = signal<Record<string, AiState<OfferAnalysis>>>({});
+  readonly letters = signal<Record<string, string>>({});
 
   // critères envoyés au serveur
   keyword = 'stage informatique';
@@ -196,5 +208,50 @@ export class OffresExternes implements OnInit {
   initials(company: string): string {
     const words = (company || '?').replace(/\(.*?\)/g, '').trim().split(/\s+/);
     return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
+  }
+
+  // ---------- PGDI2026-105 : « Analyser compatibilité & message de candidature » ----------
+
+  analyze(offer: JobOffer): void {
+    if (this.analyses()[offer.id]?.loading) return;
+    this.analyses.update(a => ({ ...a, [offer.id]: aiLoading<OfferAnalysis>() }));
+    this.aiAdvisor
+      .analyzeOffer({
+        title: offer.title,
+        company: offer.company || null,
+        location: offer.location || null,
+        snippet: offer.snippet || null,
+        url: offer.url,
+        source: offer.source || null,
+      })
+      .subscribe({
+        next: data => {
+          this.analyses.update(a => ({ ...a, [offer.id]: aiDone(data) }));
+          this.letters.update(l => ({ ...l, [offer.id]: data.coverLetter }));
+        },
+        error: err => this.analyses.update(a => ({ ...a, [offer.id]: aiFailed<OfferAnalysis>(aiErrorMessage(err)) })),
+      });
+  }
+
+  closeAnalysis(offer: JobOffer): void {
+    this.analyses.update(a => withoutKey(a, offer.id));
+    this.letters.update(l => withoutKey(l, offer.id));
+  }
+
+  letterOf(offer: JobOffer): string {
+    return this.letters()[offer.id] ?? '';
+  }
+
+  editLetter(offer: JobOffer, value: string): void {
+    this.letters.update(l => ({ ...l, [offer.id]: value }));
+  }
+
+  async copyLetter(offer: JobOffer): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.letterOf(offer));
+      this.ui.success('Message de candidature copié.');
+    } catch {
+      this.ui.error('Copie impossible : sélectionnez le texte manuellement.');
+    }
   }
 }

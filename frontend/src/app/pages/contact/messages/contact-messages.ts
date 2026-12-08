@@ -4,6 +4,11 @@ import { RouterLink } from '@angular/router';
 import { ContactService } from '../../../services/contact.service';
 import { AuthService } from '../../../services/auth.service';
 import { UiFeedbackService } from '../../../services/ui-feedback.service';
+import { AiAdvisorService, aiErrorMessage } from '../../../services/ai-advisor.service';
+import { ContactReplySuggestion, PRIORITY_LABELS } from '../../../models/ai-advisor.model';
+import { AiPanel } from '../../../components/ai-panel/ai-panel';
+import { AiState, aiDone, aiFailed, aiLoading, withoutKey } from '../../../utils/ai-state';
+import { ReplyTarget, replyComposeUrl } from '../../../utils/ai-advisor.utils';
 import {
   CONTACT_STATUS_LABELS,
   ContactMessageStatus,
@@ -16,7 +21,7 @@ type StatusFilter = 'ALL' | 'NEW' | 'READ';
 @Component({
   selector: 'app-contact-messages',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, AiPanel],
   templateUrl: './contact-messages.html',
   styleUrl: './contact-messages.css'
 })
@@ -26,6 +31,7 @@ export class ContactMessages implements OnInit {
   private readonly contactService = inject(ContactService);
   private readonly auth = inject(AuthService);
   private readonly ui = inject(UiFeedbackService);
+  private readonly aiAdvisor = inject(AiAdvisorService);
 
   readonly statusLabels = CONTACT_STATUS_LABELS;
   readonly filters: { value: StatusFilter; label: string }[] = [
@@ -49,6 +55,11 @@ export class ContactMessages implements OnInit {
   readonly unreadCount = signal(0);
   readonly openedId = signal<number | null>(null);
   readonly markingId = signal<number | null>(null);
+
+  // PGDI2026-105 : suggestions IA (classement + brouillon), brouillon modifiable avant envoi
+  readonly priorityLabels = PRIORITY_LABELS;
+  readonly suggestions = signal<Record<string, AiState<ContactReplySuggestion>>>({});
+  readonly drafts = signal<Record<string, string>>({});
 
   ngOnInit(): void {
     if (!this.canView()) {
@@ -128,6 +139,51 @@ export class ContactMessages implements OnInit {
 
   replyLink(m: ReceivedContactMessage): string {
     return `mailto:${m.email}?subject=${encodeURIComponent('Re : ' + m.subject)}`;
+  }
+
+  // ---------- PGDI2026-105 : « Suggérer une réponse & classer » ----------
+
+  suggest(m: ReceivedContactMessage, event?: Event): void {
+    event?.stopPropagation();
+    if (this.suggestions()[m.id]?.loading) return;
+    this.suggestions.update(s => ({ ...s, [m.id]: aiLoading<ContactReplySuggestion>() }));
+    this.aiAdvisor.suggestContactReply(m.id).subscribe({
+      next: data => {
+        this.suggestions.update(s => ({ ...s, [m.id]: aiDone(data) }));
+        this.drafts.update(d => ({ ...d, [m.id]: data.replyDraft }));
+      },
+      error: err => this.suggestions.update(s => ({ ...s, [m.id]: aiFailed<ContactReplySuggestion>(aiErrorMessage(err)) })),
+    });
+  }
+
+  closeSuggestion(m: ReceivedContactMessage): void {
+    this.suggestions.update(s => withoutKey(s, m.id));
+    this.drafts.update(d => withoutKey(d, m.id));
+  }
+
+  draftOf(m: ReceivedContactMessage): string {
+    return this.drafts()[m.id] ?? '';
+  }
+
+  editDraft(m: ReceivedContactMessage, value: string): void {
+    this.drafts.update(d => ({ ...d, [m.id]: value }));
+  }
+
+  /**
+   * Liens de rédaction pré-remplis avec le brouillon (modifié ou non) : l'envoi reste une action humaine.
+   * Gmail / Outlook web fonctionnent même sans logiciel de messagerie installé (mailto ouvre alors un onglet vide).
+   */
+  draftReplyLink(m: ReceivedContactMessage, suggestion: ContactReplySuggestion, target: ReplyTarget = 'mailto'): string {
+    return replyComposeUrl(target, m.email, suggestion.replySubject, this.draftOf(m));
+  }
+
+  async copyDraft(m: ReceivedContactMessage): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.draftOf(m));
+      this.ui.success('Brouillon copié dans le presse-papiers.');
+    } catch {
+      this.ui.error('Copie impossible : sélectionnez le texte manuellement.');
+    }
   }
 
   private httpMessage(err: any, fallback: string): string {

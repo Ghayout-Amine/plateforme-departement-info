@@ -45,7 +45,7 @@ public class AiClient {
     @Autowired
     public AiClient(@Value("${app.ai.api-url:https://api.groq.com/openai/v1/chat/completions}") String apiUrl,
                     @Value("${app.ai.api-key:}") String apiKey,
-                    @Value("${app.ai.model:llama-3.3-70b-versatile}") String model,
+                    @Value("${app.ai.model:openai/gpt-oss-120b}") String model,
                     @Value("${app.ai.timeout-seconds:25}") int timeoutSeconds) {
         this(apiUrl, apiKey, model, buildRestClient(timeoutSeconds));
     }
@@ -53,7 +53,7 @@ public class AiClient {
     AiClient(String apiUrl, String apiKey, String model, RestClient http) {
         this.apiUrl = apiUrl == null ? "" : apiUrl.trim();
         this.apiKey = apiKey == null ? "" : apiKey.trim();
-        this.model = model == null || model.isBlank() ? "llama-3.3-70b-versatile" : model.trim();
+        this.model = model == null || model.isBlank() ? "openai/gpt-oss-120b" : model.trim();
         this.http = http;
     }
 

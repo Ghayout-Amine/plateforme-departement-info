@@ -49,8 +49,10 @@ services:
       # PGDI2026-103 : socle Agents IA (Groq / OpenAI-compatible / Ollama)
       AI_API_URL: ${AI_API_URL:-https://api.groq.com/openai/v1/chat/completions}
       AI_API_KEY: ${AI_API_KEY:-}
-      AI_MODEL: ${AI_MODEL:-llama-3.3-70b-versatile}
+      AI_MODEL: ${AI_MODEL:-openai/gpt-oss-120b}
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-25}
+      AI_ADVISOR_MAX_REQUESTS: ${AI_ADVISOR_MAX_REQUESTS:-20}
+      AI_ADVISOR_WINDOW_MINUTES: ${AI_ADVISOR_WINDOW_MINUTES:-10}
     volumes:
       - photos-data:/app/data/photos
       - conventions-data:/app/data/conventions

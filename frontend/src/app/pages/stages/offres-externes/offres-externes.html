@@ -112,9 +112,55 @@
           }
         </div>
         @if (o.snippet) { <p class="snippet">{{ o.snippet }}</p> }
+        <!-- PGDI2026-105 : compatibilité avec le profil et message de candidature (IA) -->
+        @if (analyses()[o.id]; as an) {
+          <app-ai-panel heading="Compatibilité avec votre profil" [loading]="an.loading" [error]="an.error"
+                        [model]="an.data?.model ?? null" [cached]="an.data?.cached ?? false"
+                        loadingText="Comparaison de l’offre avec votre parcours (filière, notes, PFE)…"
+                        (retry)="analyze(o)" (closed)="closeAnalysis(o)">
+            @if (an.data; as d) {
+              <div class="fit">
+                <div class="gauge" [class]="'gauge tone-' + scoreTone(d.score)" [style.--p]="d.score"
+                     role="img" [attr.aria-label]="'Compatibilité ' + d.score + ' sur 100'">
+                  <strong>{{ d.score }}</strong><span>/100</span>
+                </div>
+                <div class="fit-text">
+                  <p class="verdict">{{ d.verdict }}</p>
+                  <details class="profile-used">
+                    <summary>Profil utilisé (anonymisé)</summary>
+                    <ul>@for (p of d.profileUsed; track $index) { <li>{{ p }}</li> }</ul>
+                  </details>
+                </div>
+              </div>
+              <div class="fit-cols">
+                <div><h4>Points forts</h4><ul>@for (x of d.strengths; track $index) { <li>{{ x }}</li> } @empty { <li class="muted">—</li> }</ul></div>
+                <div><h4>À renforcer</h4><ul>@for (x of d.gaps; track $index) { <li>{{ x }}</li> } @empty { <li class="muted">—</li> }</ul></div>
+                <div><h4>Conseils</h4><ul>@for (x of d.advice; track $index) { <li>{{ x }}</li> } @empty { <li class="muted">—</li> }</ul></div>
+              </div>
+              @if (d.coverLetter) {
+                <label class="letter-label" [attr.for]="'letter-' + o.id">
+                  Message de candidature <span class="muted">· {{ wordCount(letterOf(o)) }} mots, modifiable</span>
+                </label>
+                <textarea class="letter" [id]="'letter-' + o.id" rows="9" maxlength="4000"
+                          [value]="letterOf(o)" (input)="editLetter(o, $any($event.target).value)"></textarea>
+                <div class="letter-actions">
+                  <button type="button" class="secondary small" (click)="copyLetter(o)">Copier le message</button>
+                  @if (o.url) {
+                    <a class="primary small" [href]="o.url" target="_blank" rel="noopener noreferrer">Postuler ↗</a>
+                  }
+                </div>
+              }
+            }
+          </app-ai-panel>
+        }
         <div class="offer-foot">
           <span class="date">{{ relativeDate(o.postedDate) || 'Date non précisée' }}</span>
           <div class="actions">
+            @if (isStudent() && !analyses()[o.id]) {
+              <button type="button" class="ai-action" (click)="analyze(o)">
+                <span class="ai-icon" aria-hidden="true">✦</span> Analyser compatibilité &amp; message
+              </button>
+            }
             @if (isStudent() && o.url) {
               @let t = trackingOf(o);
               @if (t && t.status !== 'TO_REVIEW') {

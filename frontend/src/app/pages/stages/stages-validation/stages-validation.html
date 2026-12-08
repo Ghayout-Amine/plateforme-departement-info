@@ -66,7 +66,67 @@
               }
             </select>
             <button type="button" class="ok" (click)="assignSupervisor(item)">Affecter</button>
+            @if (!staffing()[item.id]) {
+              <button type="button" class="ai-action" (click)="suggestStaffing(item)">
+                <span class="ai-icon" aria-hidden="true">✦</span> Suggérer encadrant &amp; jury
+              </button>
+            }
           </div>
+        }
+
+        <!-- PGDI2026-105 : proposition encadrant / jury (spécialités, charge, disponibilités) -->
+        @if (canSuggest(item) && staffing()[item.id]; as st) {
+          <app-ai-panel [heading]="st.data && !st.data.aiGenerated ? 'Suggestion (classement automatique)' : 'Suggestion encadrant & jury'"
+                        [loading]="st.loading" [error]="st.error" [model]="st.data?.model ?? null"
+                        loadingText="Analyse des spécialités, des charges et des disponibilités…"
+                        (retry)="suggestStaffing(item)" (closed)="closeStaffing(item)">
+            @if (st.data; as sg) {
+              <p class="ai-summary">{{ sg.summary }}</p>
+              @for (w of sg.warnings; track $index) { <p class="ai-warning">⚠ {{ w }}</p> }
+
+              @if (sg.supervisor; as sup) {
+                <div class="pick-row">
+                  <div class="pick">
+                    <span class="pick-role">{{ roleLabels[sup.role] }}</span>
+                    <strong>{{ sup.name }}</strong>
+                    <span class="pick-meta">{{ sup.specialty || 'Spécialité non renseignée' }} · {{ sup.supervisions }} encadrement(s) · adéquation {{ sup.matchScore }} %</span>
+                    <span class="pick-reason">{{ sup.reason }}</span>
+                  </div>
+                  @if (!sg.supervisorAlreadyAssigned && (item.status === 'VALIDATED' || item.status === 'IN_PROGRESS')) {
+                    <button type="button" class="link" (click)="useSupervisor(item, sg)">Utiliser cet encadrant</button>
+                  }
+                </div>
+              }
+
+              @if (sg.jury.length) {
+                <h5 class="pick-title">Jury proposé @if (sg.slotChecked) { <span class="slot-ok">· créneau vérifié</span> }</h5>
+                <div class="pick-grid">
+                  @for (j of sg.jury; track j.teacherId) {
+                    <div class="pick">
+                      <span class="pick-role">{{ roleLabels[j.role] }}</span>
+                      <strong>{{ j.name }}</strong>
+                      <span class="pick-meta">{{ j.specialty || 'Spécialité non renseignée' }} · adéquation {{ j.matchScore }} %</span>
+                      <span class="pick-reason">{{ j.reason }}</span>
+                    </div>
+                  }
+                </div>
+                @if (canUseJury(item)) {
+                  <button type="button" class="ok small" (click)="useJury(item, sg)">Pré-remplir le formulaire de soutenance</button>
+                } @else if (item.internshipType === 'PFE') {
+                  <p class="hint">Le jury pourra être pré-rempli une fois l’encadrant affecté (stage en cours).</p>
+                }
+              }
+
+              @if (sg.unavailable.length) {
+                <details class="unavailable">
+                  <summary>{{ sg.unavailable.length }} enseignant(s) écarté(s) sur ce créneau</summary>
+                  <ul>@for (u of sg.unavailable; track u.teacherId) { <li><strong>{{ u.name }}</strong> : {{ u.reason }}</li> }</ul>
+                </details>
+              } @else if (!sg.slotChecked && item.internshipType === 'PFE') {
+                <p class="hint">Astuce : ouvrez « Planifier la soutenance », saisissez la date et les heures puis relancez pour vérifier les conflits.</p>
+              }
+            }
+          </app-ai-panel>
         }
 
         @if (item.defense) {
@@ -157,6 +217,9 @@
               </label>
             </div>
             <p class="hint">L'encadrant ({{ item.supervisorName }}) est ajouté automatiquement au jury.</p>
+            <button type="button" class="ai-action" (click)="suggestStaffing(item)" [disabled]="staffing()[item.id]?.loading">
+              <span class="ai-icon" aria-hidden="true">✦</span> Suggérer le jury pour ce créneau (sans conflit)
+            </button>
             <div class="actions">
               <button type="submit" class="ok">Enregistrer la soutenance</button>
               <button type="button" class="link" (click)="closePlanning()">Annuler</button>

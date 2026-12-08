@@ -75,3 +75,51 @@ code { background: rgba(15, 35, 80, 0.08); padding: 1px 5px; border-radius: 4px;
   .field { min-width: 100%; }
   .offer-foot .actions { width: 100%; }
 }
+
+/* PGDI2026-105 : analyse IA de compatibilité */
+.fit { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.gauge {
+  --p: 0;
+  --tone: var(--pgdi-primary);
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background:
+    radial-gradient(closest-side, var(--pgdi-surface) 78%, transparent 79% 100%),
+    conic-gradient(var(--tone) calc(var(--p) * 1%), #e8ecf4 0);
+}
+.gauge strong { font-size: 1.35rem; line-height: 1; color: var(--pgdi-text); }
+.gauge span { font-size: 0.7rem; color: var(--pgdi-text-secondary); }
+.gauge.tone-high { --tone: var(--pgdi-success); }
+.gauge.tone-mid { --tone: #d97706; }
+.gauge.tone-low { --tone: var(--pgdi-danger); }
+.fit-text { min-width: 0; }
+.verdict { margin: 0 0 4px; font-weight: 800; font-size: 1rem; }
+.profile-used { font-size: 0.82rem; color: var(--pgdi-text-secondary); }
+.profile-used summary { cursor: pointer; font-weight: 700; }
+.profile-used ul { margin: 6px 0 0; padding-left: 18px; }
+.fit-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.fit-cols h4 { margin: 0 0 4px; font-size: 0.82rem; color: var(--pgdi-text); }
+.fit-cols ul { margin: 0; padding-left: 16px; display: grid; gap: 3px; font-size: 0.86rem; }
+.fit-cols .muted { list-style: none; margin-left: -16px; }
+.muted { color: var(--pgdi-text-secondary); font-weight: 500; }
+.letter-label { display: block; margin-bottom: 4px; }
+.letter {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--pgdi-border);
+  border-radius: var(--pgdi-radius-sm);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+.letter-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+@media (max-width: 720px) {
+  .fit-cols { grid-template-columns: 1fr; }
+}
