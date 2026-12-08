@@ -8,11 +8,11 @@ import java.util.Optional;
 
 public interface GroupeRepository extends JpaRepository<Groupe, Long> {
 
+    boolean existsByFiliereId(Long filiereId);
+
     List<Groupe> findAllByOrderByNameAsc();
 
     List<Groupe> findByFiliereIdOrderByNameAsc(Long filiereId);
 
     Optional<Groupe> findByFiliereIdAndNameIgnoreCase(Long filiereId, String name);
-
-    boolean existsByFiliereId(Long filiereId);
 }

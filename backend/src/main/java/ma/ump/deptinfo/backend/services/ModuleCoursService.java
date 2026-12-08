@@ -4,12 +4,19 @@ import ma.ump.deptinfo.backend.dtos.ModuleCoursRequestDTO;
 import ma.ump.deptinfo.backend.dtos.ModuleCoursResponseDTO;
 import ma.ump.deptinfo.backend.entities.Filiere;
 import ma.ump.deptinfo.backend.entities.ModuleCours;
+import ma.ump.deptinfo.backend.entities.Role;
 import ma.ump.deptinfo.backend.entities.User;
 import ma.ump.deptinfo.backend.exceptions.ConflictException;
 import ma.ump.deptinfo.backend.exceptions.ResourceNotFoundException;
 import ma.ump.deptinfo.backend.repositories.FiliereRepository;
 import ma.ump.deptinfo.backend.repositories.ModuleCoursRepository;
 import ma.ump.deptinfo.backend.repositories.UserRepository;
+import ma.ump.deptinfo.backend.repositories.GradeRepository;
+import ma.ump.deptinfo.backend.repositories.AbsenceRepository;
+import ma.ump.deptinfo.backend.repositories.ResourceRepository;
+import ma.ump.deptinfo.backend.repositories.PlanningRepository;
+import ma.ump.deptinfo.backend.repositories.ExamenRepository;
+import ma.ump.deptinfo.backend.repositories.TeacherRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,13 +30,31 @@ public class ModuleCoursService {
     private final ModuleCoursRepository moduleCoursRepository;
     private final FiliereRepository filiereRepository;
     private final UserRepository userRepository;
+    private final GradeRepository gradeRepository;
+    private final AbsenceRepository absenceRepository;
+    private final ResourceRepository resourceRepository;
+    private final PlanningRepository planningRepository;
+    private final ExamenRepository examenRepository;
+    private final TeacherRepository teacherRepository;
 
     public ModuleCoursService(ModuleCoursRepository moduleCoursRepository,
                               FiliereRepository filiereRepository,
-                              UserRepository userRepository) {
+                              UserRepository userRepository,
+                              GradeRepository gradeRepository,
+                              AbsenceRepository absenceRepository,
+                              ResourceRepository resourceRepository,
+                              PlanningRepository planningRepository,
+                              ExamenRepository examenRepository,
+                              TeacherRepository teacherRepository) {
         this.moduleCoursRepository = moduleCoursRepository;
         this.filiereRepository = filiereRepository;
         this.userRepository = userRepository;
+        this.gradeRepository = gradeRepository;
+        this.absenceRepository = absenceRepository;
+        this.resourceRepository = resourceRepository;
+        this.planningRepository = planningRepository;
+        this.examenRepository = examenRepository;
+        this.teacherRepository = teacherRepository;
     }
 
     // Récupérer tous les modules
@@ -73,9 +98,7 @@ public class ModuleCoursService {
         module.setFiliere(filiere);
 
         if (dto.getEnseignantId() != null) {
-            User enseignant = userRepository.findById(dto.getEnseignantId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Enseignant introuvable avec l'id : " + dto.getEnseignantId()));
-            module.setEnseignant(enseignant);
+            module.setEnseignant(requireActiveTeacher(dto.getEnseignantId()));
         }
 
         ModuleCours saved = moduleCoursRepository.save(module);
@@ -103,9 +126,7 @@ public class ModuleCoursService {
         module.setFiliere(filiere);
 
         if (dto.getEnseignantId() != null) {
-            User enseignant = userRepository.findById(dto.getEnseignantId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Enseignant introuvable avec l'id : " + dto.getEnseignantId()));
-            module.setEnseignant(enseignant);
+            module.setEnseignant(requireActiveTeacher(dto.getEnseignantId()));
         } else {
             module.setEnseignant(null);
         }
@@ -114,10 +135,25 @@ public class ModuleCoursService {
         return toResponseDTO(updated);
     }
 
+    private User requireActiveTeacher(Long userId) {
+        User teacher = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Enseignant introuvable avec l'id : " + userId));
+        if (teacher.getRole() != Role.ENSEIGNANT || !Boolean.TRUE.equals(teacher.getEnabled())
+                || teacher.getDeletedAt() != null || !teacherRepository.existsByUserId(userId)) {
+            throw new ConflictException("L'affectation doit viser un compte enseignant actif.");
+        }
+        return teacher;
+    }
+
     // Supprimer un module
     public void deleteModule(Long id) {
         if (!moduleCoursRepository.existsById(id)) {
             throw new ResourceNotFoundException("Module introuvable avec l'id : " + id);
+        }
+        if (gradeRepository.existsByModuleId(id) || absenceRepository.existsByModuleId(id)
+                || resourceRepository.existsByModuleId(id) || planningRepository.existsByModuleId(id)
+                || examenRepository.existsByModuleId(id)) {
+            throw new ConflictException("Impossible de supprimer un module utilisé par des notes, absences, ressources, séances ou examens.");
         }
         moduleCoursRepository.deleteById(id);
     }

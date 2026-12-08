@@ -5,6 +5,10 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { StudentService } from '../../../services/student.service';
 import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { Student } from '../../../models/student.model';
+import { DepartmentAdminService } from '../../../services/department-admin.service';
+import { AuthService } from '../../../services/auth.service';
+import { downloadResponse } from '../../../utils/download-response';
+import { httpErrorMessage } from '../../../utils/http-error-message';
 
 @Component({
   selector: 'app-student-list',
@@ -16,6 +20,8 @@ import { Student } from '../../../models/student.model';
 export class StudentList implements OnInit {
   private readonly studentService = inject(StudentService);
   private readonly ui = inject(UiFeedbackService);
+  private readonly departmentAdmin = inject(DepartmentAdminService);
+  private readonly auth = inject(AuthService);
   private readonly search$ = new Subject<string>();
 
   readonly students = signal<Student[]>([]);
@@ -28,6 +34,7 @@ export class StudentList implements OnInit {
   readonly size = 10;
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly exporting = signal(false);
 
   ngOnInit(): void {
     // On attend que l'utilisateur arrête de taper avant d'appeler l'API
@@ -108,5 +115,25 @@ export class StudentList implements OnInit {
 
   genderLabel(student: Student): string {
     return student.gender === 'FEMALE' ? 'Femme' : student.gender === 'MALE' ? 'Homme' : '—';
+  }
+
+  exportCsv(): void {
+    if (!this.canExportCsv() || this.exporting()) return;
+    this.exporting.set(true);
+    this.departmentAdmin.exportStudents().subscribe({
+      next: response => {
+        this.exporting.set(false);
+        if (downloadResponse(response, 'etudiants.csv')) this.ui.success('Liste des étudiants exportée.');
+        else this.ui.error('Le fichier des étudiants est vide.');
+      },
+      error: err => {
+        this.exporting.set(false);
+        void httpErrorMessage(err, 'Export des étudiants impossible.').then(message => this.ui.error(message));
+      },
+    });
+  }
+
+  canExportCsv(): boolean {
+    return this.auth.currentRole() === 'ADMIN' || this.auth.currentRole() === 'CHEF_DEPARTEMENT';
   }
 }

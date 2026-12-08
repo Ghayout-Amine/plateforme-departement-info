@@ -1,0 +1,61 @@
+<section class="department-page">
+  <header class="heading"><div><span class="eyebrow">ADMINISTRATION</span><h1>Gestion Département</h1><p>Filières, modules, années universitaires et exports académiques.</p></div></header>
+  <nav class="tabs" aria-label="Gestion Département">
+    <button type="button" [class.active]="tab()==='filieres'" (click)="setTab('filieres')">Filières</button>
+    <button type="button" [class.active]="tab()==='modules'" (click)="setTab('modules')">Modules & enseignants</button>
+    <button type="button" [class.active]="tab()==='annees'" (click)="setTab('annees')">Années universitaires</button>
+    <button type="button" [class.active]="tab()==='exports'" (click)="setTab('exports')">Exports CSV</button>
+  </nav>
+  @if (loading()) { <p class="state">Chargement des données…</p> }
+
+  @if (tab()==='filieres') {
+    <div class="grid two">
+      <form class="panel" (ngSubmit)="saveFiliere()">
+        <h2>{{ editFiliereId() ? 'Modifier une filière' : 'Nouvelle filière' }}</h2>
+        <label>Code<input name="f-code" [(ngModel)]="filiereForm.code" maxlength="30" required /></label>
+        <label>Nom<input name="f-name" [(ngModel)]="filiereForm.nom" maxlength="150" required /></label>
+        <label>Niveau<input name="f-level" [(ngModel)]="filiereForm.niveau" maxlength="50" placeholder="MASTER" required /></label>
+        <label>Description<textarea name="f-desc" [(ngModel)]="filiereForm.description" rows="3"></textarea></label>
+        <div class="actions"><button class="primary" type="submit">{{ editFiliereId() ? 'Enregistrer' : 'Créer' }}</button>@if(editFiliereId()){<button type="button" class="secondary" (click)="resetFiliere()">Annuler</button>}</div>
+      </form>
+      <div class="panel"><h2>Filières ({{filieres().length}})</h2>@for(f of filieres();track f.id){<article class="row"><div><strong>{{f.code}} · {{f.nom}}</strong><small>{{f.niveau}}@if(f.responsableNomComplet){ · Responsable : {{f.responsableNomComplet}}}</small></div><div class="actions"><button type="button" class="secondary" (click)="editFiliere(f)">Modifier</button><button type="button" class="danger" (click)="deleteFiliere(f)">Supprimer</button></div></article>}@empty{<p class="state">Aucune filière enregistrée.</p>}</div>
+    </div>
+  }
+
+  @if (tab()==='modules') {
+    <div class="grid two">
+      <form class="panel" (ngSubmit)="saveModule()">
+        <h2>{{editModuleId()?'Modifier un module':'Nouveau module'}}</h2>
+        <label>Code<input name="m-code" [(ngModel)]="moduleForm.code" maxlength="30" required /></label>
+        <label>Nom<input name="m-name" [(ngModel)]="moduleForm.nom" maxlength="150" required /></label>
+        <label>Semestre<select name="m-sem" [(ngModel)]="moduleForm.semestre"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select></label>
+        <label>Volume horaire<input name="m-hours" type="number" min="0" [(ngModel)]="moduleForm.volumeHoraire" /></label>
+        <label>Filière<select name="m-filiere" required [(ngModel)]="moduleForm.filiereId"><option [ngValue]="0" disabled>Choisir une filière</option>@for(f of filieres();track f.id){<option [ngValue]="f.id">{{f.code}} · {{f.nom}}</option>}</select></label>
+        <label>Enseignant<select name="m-teacher" [(ngModel)]="moduleForm.enseignantId"><option [ngValue]="undefined">Non affecté</option>@for(t of teachers();track t.id){<option [ngValue]="t.userId">{{t.firstName}} {{t.lastName}} · {{t.employeeNumber}}</option>}</select></label>
+        <div class="actions"><button class="primary" type="submit">{{editModuleId()?'Enregistrer':'Créer'}}</button>@if(editModuleId()){<button type="button" class="secondary" (click)="resetModule()">Annuler</button>}</div>
+      </form>
+      <div class="panel"><h2>Modules ({{modules().length}})</h2>@for(m of modules();track m.id){<article class="row"><div><strong>{{m.code}} · {{m.nom}}</strong><small>{{m.filiereCode}} · {{m.semestre}} · {{m.enseignantNomComplet||'Enseignant non affecté'}}</small></div><div class="actions"><button type="button" class="secondary" (click)="editModule(m)">Modifier</button><button type="button" class="danger" (click)="deleteModule(m)">Supprimer</button></div></article>}@empty{<p class="state">Aucun module enregistré.</p>}</div>
+    </div>
+  }
+
+  @if (tab()==='annees') {
+    <div class="grid two">
+      <form class="panel" (ngSubmit)="saveYear()"><h2>{{editYearId()?'Modifier une année':'Nouvelle année universitaire'}}</h2>
+        <label>Libellé<input name="y-label" [(ngModel)]="yearForm.label" placeholder="2026-2027" pattern="[0-9]{4}-[0-9]{4}" required /></label>
+        <label>Date de début<input name="y-start" type="date" [(ngModel)]="yearForm.startDate" required /></label>
+        <label>Date de fin<input name="y-end" type="date" [(ngModel)]="yearForm.endDate" required /></label>
+        <label class="check"><input name="y-current" type="checkbox" [(ngModel)]="yearForm.current" /> Définir comme année courante</label>
+        <div class="actions"><button class="primary" type="submit">{{editYearId()?'Enregistrer':'Créer'}}</button>@if(editYearId()){<button type="button" class="secondary" (click)="resetYear()">Annuler</button>}</div>
+      </form>
+      <div class="panel"><h2>Années enregistrées</h2>@for(y of years();track y.id){<article class="row"><div><strong>{{y.label}} @if(y.current){<span class="badge">Courante</span>}</strong><small>Du {{y.startDate}} au {{y.endDate}}</small></div><div class="actions">@if(!y.current){<button type="button" class="secondary" (click)="setCurrent(y)">Définir courante</button>}<button type="button" class="secondary" (click)="editYear(y)">Modifier</button><button type="button" class="danger" (click)="deleteYear(y)">Supprimer</button></div></article>}@empty{<p class="state">Aucune année enregistrée.</p>}</div>
+    </div>
+  }
+
+  @if (tab()==='exports') {
+    <div class="grid exports">
+      <article class="panel"><h2>Liste des étudiants</h2><p>Les filtres vides incluent tous les étudiants. Les données personnelles non nécessaires sont exclues.</p><label>Année universitaire<select [ngModel]="filterYear()" (ngModelChange)="filterYear.set($event ? +$event : null)" name="export-year"><option [ngValue]="null">Toutes</option>@for(y of years();track y.id){<option [ngValue]="y.id">{{y.label}}</option>}</select></label><label>Filière<select [ngModel]="filterFiliere()" (ngModelChange)="filterFiliere.set($event ? +$event : null)" name="export-filiere"><option [ngValue]="null">Toutes</option>@for(f of filieres();track f.id){<option [ngValue]="f.id">{{f.code}} · {{f.nom}}</option>}</select></label><button class="primary" type="button" (click)="exportStudents()" [disabled]="exporting() !== null">{{exporting()==='students'?'Export en cours…':'Exporter les étudiants CSV'}}</button></article>
+      <article class="panel"><h2>Notes par module</h2><p>Seules les notes publiées sont incluses.</p><label>Module<select [ngModel]="exportModuleId()" (ngModelChange)="exportModuleId.set($event ? +$event : null)" name="export-module"><option [ngValue]="null">Choisir un module</option>@for(m of modules();track m.id){<option [ngValue]="m.id">{{m.code}} · {{m.nom}}</option>}</select></label><button class="primary" type="button" (click)="exportGrades()" [disabled]="exporting() !== null">{{exporting()==='grades'?'Export en cours…':'Exporter les notes CSV'}}</button></article>
+      <article class="panel"><h2>Absences</h2><p>Le fichier ne contient aucun motif médical ni chemin de justificatif.</p><label>Module<select [ngModel]="absenceModuleId()" (ngModelChange)="absenceModuleId.set($event ? +$event : null)" name="absence-module"><option [ngValue]="null">Tous</option>@for(m of modules();track m.id){<option [ngValue]="m.id">{{m.code}} · {{m.nom}}</option>}</select></label><div class="date-row"><label>Du<input type="date" [ngModel]="absenceFrom()" (ngModelChange)="absenceFrom.set($event)" name="absence-from" /></label><label>Au<input type="date" [ngModel]="absenceTo()" (ngModelChange)="absenceTo.set($event)" name="absence-to" /></label></div><button class="primary" type="button" (click)="exportAbsences()" [disabled]="exporting() !== null">{{exporting()==='absences'?'Export en cours…':'Exporter les absences CSV'}}</button></article>
+    </div>
+  }
+</section>

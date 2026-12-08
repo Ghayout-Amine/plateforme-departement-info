@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ResourceRepository extends JpaRepository<Resource, Long> {
+    boolean existsByModuleId(Long moduleId);
     @Query("select r from Resource r join fetch r.module m left join fetch r.author a join fetch r.uploadedBy "
             + "where (:moduleId is null or m.id = :moduleId) "
             + "and (:type is null or r.resourceType = :type) "

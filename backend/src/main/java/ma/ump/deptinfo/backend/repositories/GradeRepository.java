@@ -8,6 +8,8 @@ import java.util.List;
 
 public interface GradeRepository extends JpaRepository<Grade, Long> {
 
+    boolean existsByModuleId(Long moduleId);
+
     List<Grade> findByStudentId(Long studentId);
 
     List<Grade> findByModuleId(Long moduleId);

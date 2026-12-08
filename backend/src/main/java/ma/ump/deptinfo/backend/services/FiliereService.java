@@ -8,6 +8,8 @@ import ma.ump.deptinfo.backend.exceptions.ConflictException;
 import ma.ump.deptinfo.backend.exceptions.ResourceNotFoundException;
 import ma.ump.deptinfo.backend.repositories.FiliereRepository;
 import ma.ump.deptinfo.backend.repositories.ModuleCoursRepository;
+import ma.ump.deptinfo.backend.repositories.GroupeRepository;
+import ma.ump.deptinfo.backend.repositories.EnrollmentRepository;
 import ma.ump.deptinfo.backend.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,13 +24,19 @@ public class FiliereService {
     private final FiliereRepository filiereRepository;
     private final UserRepository userRepository;
     private final ModuleCoursRepository moduleCoursRepository;
+    private final GroupeRepository groupeRepository;
+    private final EnrollmentRepository enrollmentRepository;
 
     public FiliereService(FiliereRepository filiereRepository,
                           UserRepository userRepository,
-                          ModuleCoursRepository moduleCoursRepository) {
+                          ModuleCoursRepository moduleCoursRepository,
+                          GroupeRepository groupeRepository,
+                          EnrollmentRepository enrollmentRepository) {
         this.filiereRepository = filiereRepository;
         this.userRepository = userRepository;
         this.moduleCoursRepository = moduleCoursRepository;
+        this.groupeRepository = groupeRepository;
+        this.enrollmentRepository = enrollmentRepository;
     }
 
     // Récupérer toutes les filières
@@ -102,6 +110,9 @@ public class FiliereService {
         }
         if (moduleCoursRepository.existsByFiliereId(id)) {
             throw new ConflictException("Impossible de supprimer une filière qui contient des modules.");
+        }
+        if (groupeRepository.existsByFiliereId(id) || enrollmentRepository.existsByFiliereId(id)) {
+            throw new ConflictException("Impossible de supprimer une filière liée à des groupes ou inscriptions.");
         }
         filiereRepository.deleteById(id);
     }

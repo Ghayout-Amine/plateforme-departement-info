@@ -16,6 +16,8 @@ import java.util.List;
  */
 public interface PlanningRepository extends JpaRepository<Planning, Long> {
 
+    boolean existsByModuleId(Long moduleId);
+
     // Séances d'une période, filtrées par groupe, enseignant ou salle (filtres facultatifs)
     @Query("""
             SELECT p FROM Planning p

@@ -2,9 +2,28 @@
   @if (auth.currentRole() === 'ETUDIANT') {
     <h1>Mes notes et relevé semestriel</h1>
     <p>Consultez vos notes détaillées et votre relevé officiel par semestre.</p>
-  } @else {
+  } @else if (auth.currentRole() === 'ENSEIGNANT') {
     <h1>Saisie des notes</h1>
     <p>Enregistrez une note en brouillon, puis publiez-la.</p>
+  } @else {
+    <h1>Administration des notes</h1>
+    <p>Exportez les notes publiées d’un module.</p>
+  }
+
+  @if (canExportGrades()) {
+    <section class="result">
+      <h2>Exporter les notes CSV</h2>
+      <label for="exportGradeModule">Module</label>
+      <select id="exportGradeModule" [ngModel]="exportModuleId()" (ngModelChange)="exportModuleId.set($event ? +$event : null)" name="exportGradeModule">
+        <option [ngValue]="null">Choisir un module</option>
+        @for (module of exportModules(); track module.id) {
+          <option [ngValue]="module.id">{{ module.code }} · {{ module.nom }}</option>
+        }
+      </select>
+      <button type="button" (click)="exportGradesCsv()" [disabled]="exportingCsv()">
+        {{ exportingCsv() ? 'Export en cours…' : 'Exporter les notes CSV' }}
+      </button>
+    </section>
   }
 
     @if (auth.currentRole() === 'ENSEIGNANT') {

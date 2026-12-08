@@ -16,6 +16,21 @@ import java.util.Optional;
 
 public interface AbsenceRepository extends JpaRepository<Absence, Long> {
 
+    boolean existsByModuleId(Long moduleId);
+
+    @Query("""
+            select a from Absence a
+            join fetch a.student s join fetch s.user u
+            join fetch a.module m
+            where (:moduleId is null or m.id = :moduleId)
+              and (:startDate is null or a.date >= :startDate)
+              and (:endDate is null or a.date <= :endDate)
+            order by a.date, s.studentNumber
+            """)
+    List<Absence> findForExport(@Param("moduleId") Long moduleId,
+                                @Param("startDate") LocalDate from,
+                                @Param("endDate") LocalDate to);
+
     List<Absence> findByStudentId(Long studentId);
 
     List<Absence> findByModuleId(Long moduleId);
