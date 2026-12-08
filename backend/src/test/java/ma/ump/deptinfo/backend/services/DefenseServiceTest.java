@@ -48,6 +48,8 @@ class DefenseServiceTest {
     private SalleRepository salleRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private DefenseService defenseService;
@@ -159,6 +161,8 @@ class DefenseServiceTest {
         assertTrue(captor.getAllValues().stream().anyMatch(m ->
                 m.getJuryRole() == JuryRole.PRESIDENT && m.getTeacher().getId().equals(8L)));
         verify(juryRepository).deleteByDefenseId(50L);
+        // PGDI2026-106 : l'étudiant et le jury sont notifiés
+        verify(notificationService).defensePlanned(any(Defense.class), any());
     }
 
     @Test
@@ -445,6 +449,7 @@ class DefenseServiceTest {
 
         assertEquals(DefenseStatus.CANCELLED, result.getStatus());
         assertEquals(InternshipStatus.IN_PROGRESS, internship.getStatus());
+        verify(notificationService).defenseCancelled(any(Defense.class), any());
     }
 
     @Test
@@ -455,6 +460,7 @@ class DefenseServiceTest {
         when(internshipRepository.findById(5L)).thenReturn(Optional.of(internship));
         when(defenseRepository.findByInternshipId(5L)).thenReturn(Optional.of(done));
         assertThrows(ConflictException.class, () -> defenseService.cancel(5L));
+        verifyNoInteractions(notificationService);
     }
 
     // ---------- consultation ----------

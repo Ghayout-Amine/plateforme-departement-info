@@ -38,6 +38,7 @@ public class DefenseService {
     private final TeacherRepository teacherRepository;
     private final SalleRepository salleRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public DefenseService(DefenseRepository defenseRepository,
                           DefenseJuryMemberRepository juryRepository,
@@ -45,7 +46,8 @@ public class DefenseService {
                           InternshipSupervisorRepository supervisorRepository,
                           TeacherRepository teacherRepository,
                           SalleRepository salleRepository,
-                          UserRepository userRepository) {
+                          UserRepository userRepository,
+                          NotificationService notificationService) {
         this.defenseRepository = defenseRepository;
         this.juryRepository = juryRepository;
         this.internshipRepository = internshipRepository;
@@ -53,6 +55,7 @@ public class DefenseService {
         this.teacherRepository = teacherRepository;
         this.salleRepository = salleRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     // ---------- département ----------
@@ -127,6 +130,8 @@ public class DefenseService {
         }
         juryRepository.save(new DefenseJuryMember(defense, supervisor.getTeacher(), JuryRole.SUPERVISOR));
 
+        // PGDI2026-106 : l'étudiant et le jury sont prévenus
+        notificationService.defensePlanned(defense, juryRepository.findByDefenseId(defense.getId()));
         return toResponseDTO(defense);
     }
 
@@ -158,7 +163,10 @@ public class DefenseService {
             throw new ConflictException("Cette soutenance est déjà annulée");
         }
         defense.cancel();
-        return toResponseDTO(defenseRepository.save(defense));
+        Defense saved = defenseRepository.save(defense);
+        // PGDI2026-106 : l'étudiant et le jury sont prévenus
+        notificationService.defenseCancelled(saved, juryRepository.findByDefenseId(saved.getId()));
+        return toResponseDTO(saved);
     }
 
     // ---------- consultation ----------

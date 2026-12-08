@@ -1,0 +1,67 @@
+<section class="page">
+  <div class="top">
+    <div>
+      <h2>Notifications</h2>
+      <p class="intro">
+        @if (unreadCount() > 0) {
+          {{ unreadCount() }} notification{{ unreadCount() > 1 ? 's' : '' }} non lue{{ unreadCount() > 1 ? 's' : '' }}.
+        } @else {
+          Vous êtes à jour : aucune notification non lue.
+        }
+      </p>
+    </div>
+    <button type="button" class="btn-all" (click)="markAllRead()" [disabled]="unreadCount() === 0">
+      Tout marquer comme lu
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p class="state">Chargement des notifications…</p>
+  } @else if (failed()) {
+    <div class="state error">
+      <p>Impossible de charger les notifications.</p>
+      <button type="button" class="btn-all" (click)="load(result()?.page ?? 0)">Réessayer</button>
+    </div>
+  } @else if (result(); as r) {
+    @if (r.content.length === 0) {
+      <div class="state empty">
+        <strong>Aucune notification pour le moment.</strong>
+        <p>Vous serez prévenu ici d'une soutenance planifiée, d'une décision sur votre convention, d'une note publiée ou d'une annonce urgente.</p>
+      </div>
+    } @else {
+      <ul class="list">
+        @for (n of r.content; track n.id) {
+          <li>
+            <button
+              type="button"
+              class="item"
+              [class.unread]="!n.read"
+              [class.alert]="isAlert(n)"
+              (click)="open(n)">
+              <span class="dot" [attr.aria-label]="n.read ? 'Lue' : 'Non lue'"></span>
+              <span class="body">
+                <span class="row">
+                  <span class="tag">{{ typeLabels[n.type] }}</span>
+                  <span class="date">{{ n.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                </span>
+                <strong class="title">{{ n.title }}</strong>
+                <span class="message">{{ n.message }}</span>
+              </span>
+              @if (n.link) {
+                <span class="chevron" aria-hidden="true">›</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (r.totalPages > 1) {
+        <div class="pager">
+          <button type="button" class="btn-all" (click)="previous()" [disabled]="r.page === 0">Précédent</button>
+          <span>Page {{ r.page + 1 }} / {{ r.totalPages }}</span>
+          <button type="button" class="btn-all" (click)="next()" [disabled]="r.page + 1 >= r.totalPages">Suivant</button>
+        </div>
+      }
+    }
+  }
+</section>

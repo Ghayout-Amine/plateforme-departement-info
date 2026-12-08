@@ -44,6 +44,7 @@ public class InternshipService {
     private final TeacherRepository teacherRepository;
     private final InternshipSupervisorRepository supervisorRepository;
     private final DefenseService defenseService;
+    private final NotificationService notificationService;
 
     public InternshipService(InternshipRepository internshipRepository,
                              StudentRepository studentRepository,
@@ -51,7 +52,8 @@ public class InternshipService {
                              AgreementStorageService storage,
                              TeacherRepository teacherRepository,
                              InternshipSupervisorRepository supervisorRepository,
-                             DefenseService defenseService) {
+                             DefenseService defenseService,
+                             NotificationService notificationService) {
         this.internshipRepository = internshipRepository;
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
@@ -59,6 +61,7 @@ public class InternshipService {
         this.teacherRepository = teacherRepository;
         this.supervisorRepository = supervisorRepository;
         this.defenseService = defenseService;
+        this.notificationService = notificationService;
     }
 
     // ---------- étudiant ----------
@@ -129,7 +132,10 @@ public class InternshipService {
         User actor = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable : " + email));
         internship.decide(dto.getApproved(), comment, actor);
-        return toResponseDTO(internshipRepository.save(internship));
+        Internship saved = internshipRepository.save(internship);
+        // PGDI2026-106 : l'étudiant est prévenu de la décision
+        notificationService.agreementDecided(saved);
+        return toResponseDTO(saved);
     }
 
     /**

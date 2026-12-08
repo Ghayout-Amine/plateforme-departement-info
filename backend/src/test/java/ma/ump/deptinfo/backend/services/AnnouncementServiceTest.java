@@ -37,6 +37,8 @@ class AnnouncementServiceTest {
     private UserRepository userRepository;
     @Mock
     private AnnouncementMediaStorageService mediaStorage;
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private AnnouncementService announcementService;
@@ -81,6 +83,35 @@ class AnnouncementServiceTest {
         assertTrue(response.isPinned());
         assertNotNull(response.getPublishedAt());
         assertEquals("Karim Alaoui", response.getAuthorName());
+        // Priorité NORMALE : aucune notification
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    @DisplayName("create - Une annonce URGENTE notifie tous les comptes actifs")
+    void create_UrgentNotifies() {
+        when(userRepository.findByEmail("chef@pgdi.test")).thenReturn(Optional.of(chef));
+        when(announcementRepository.save(any(Announcement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        AnnouncementRequestDTO dto = new AnnouncementRequestDTO("Examens reportés", "Les examens sont reportés.", AnnouncementPriority.URGENTE, false, null);
+
+        announcementService.create(dto, "chef@pgdi.test");
+
+        verify(notificationService).urgentAnnouncement(any(Announcement.class));
+    }
+
+    @Test
+    @DisplayName("update - Le passage à URGENTE notifie, la modification d'une annonce déjà urgente non")
+    void update_NotifiesOnlyOnSwitchToUrgent() {
+        Announcement normal = announcement(7L, "Info", false);
+        when(announcementRepository.findById(7L)).thenReturn(Optional.of(normal));
+        when(announcementRepository.save(any(Announcement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        announcementService.update(7L, new AnnouncementRequestDTO("Info", "Contenu", AnnouncementPriority.URGENTE, false, null));
+        verify(notificationService, times(1)).urgentAnnouncement(normal);
+
+        // déjà urgente : une nouvelle modification ne renotifie pas
+        announcementService.update(7L, new AnnouncementRequestDTO("Info v2", "Contenu", AnnouncementPriority.URGENTE, false, null));
+        verify(notificationService, times(1)).urgentAnnouncement(any(Announcement.class));
     }
 
     @Test

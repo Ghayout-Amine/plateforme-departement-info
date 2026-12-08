@@ -1,6 +1,7 @@
 
 package ma.ump.deptinfo.backend.services;
 
+import ma.ump.deptinfo.backend.dtos.AbsenceJustificationDTO;
 import ma.ump.deptinfo.backend.dtos.AbsenceResponseDTO;
 import ma.ump.deptinfo.backend.entities.Absence;
 import ma.ump.deptinfo.backend.entities.AbsenceStatus;
@@ -38,6 +39,8 @@ class AbsenceServiceTest {
     private UserRepository userRepository;
     private JustificatifStorageService storageService;
 
+    private NotificationService notificationService;
+
     private AbsenceService service;
 
     private User user;
@@ -57,6 +60,7 @@ class AbsenceServiceTest {
         absenceRepository = mock(AbsenceRepository.class);
         userRepository = mock(UserRepository.class);
         storageService = mock(JustificatifStorageService.class);
+        notificationService = mock(NotificationService.class);
 
         service = new AbsenceService(
                 absenceRepository,
@@ -65,7 +69,8 @@ class AbsenceServiceTest {
                 userRepository,
                 mock(GradeService.class),
                 mock(EnrollmentEligibilityValidator.class),
-                storageService
+                storageService,
+                notificationService
         );
 
         user = mock(User.class);
@@ -153,6 +158,23 @@ class AbsenceServiceTest {
         verify(storageService).store(file);
 
         verify(absenceRepository).save(absence);
+    }
+
+    // PGDI2026-106 : le traitement du justificatif prévient l'étudiant
+    @Test
+    void shouldNotifyStudentWhenAbsenceJustified() {
+
+        when(absenceRepository.save(absence))
+                .thenReturn(absence);
+
+        AbsenceResponseDTO response = service.justify(
+                1L,
+                new AbsenceJustificationDTO("Certificat médical"),
+                "teacher@example.com");
+
+        assertTrue(response.justified());
+
+        verify(notificationService).absenceJustified(absence);
     }
 
     @Test

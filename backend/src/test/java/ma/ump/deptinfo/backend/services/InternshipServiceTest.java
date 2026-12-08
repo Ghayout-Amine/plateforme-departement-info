@@ -52,6 +52,8 @@ class InternshipServiceTest {
     private InternshipSupervisorRepository supervisorRepository;
     @Mock
     private DefenseService defenseService;
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private InternshipService internshipService;
@@ -182,6 +184,8 @@ class InternshipServiceTest {
         assertEquals(InternshipStatus.VALIDATED, result.getStatus());
         assertNotNull(result.getValidatedAt());
         assertSame(chef, internship.getValidatedBy());
+        // PGDI2026-106 : l'étudiant est notifié de la décision
+        verify(notificationService).agreementDecided(internship);
     }
 
     @Test
@@ -205,6 +209,7 @@ class InternshipServiceTest {
 
         assertEquals(InternshipStatus.REJECTED, result.getStatus());
         assertEquals("Dates incohérentes", result.getValidationComment());
+        verify(notificationService).agreementDecided(any(Internship.class));
     }
 
     @Test
@@ -216,6 +221,7 @@ class InternshipServiceTest {
 
         assertThrows(ConflictException.class,
                 () -> internshipService.validate(5L, decision(true, null), "chef@pgdi.test"));
+        verifyNoInteractions(notificationService);
     }
 
     @Test

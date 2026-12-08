@@ -757,6 +757,23 @@ CREATE TABLE defense_jury_members (
   CONSTRAINT ck_defense_jury_members_jury_role CHECK (jury_role IN ('PRESIDENT', 'EXAMINER', 'SUPERVISOR', 'RAPPORTEUR'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Association N-N ENSEIGNANT–SOUTENANCE (composition du jury).';
 
+-- PGDI2026-106 : centre de notifications in-app (une ligne = une notification pour un seul destinataire).
+CREATE TABLE notifications (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  recipient_id BIGINT NOT NULL COMMENT 'Utilisateur destinataire',
+  type VARCHAR(30) NOT NULL COMMENT 'Événement à l''origine de la notification',
+  title VARCHAR(150) NOT NULL,
+  message VARCHAR(500) NOT NULL,
+  link VARCHAR(200) NULL COMMENT 'Route Angular de la page concernée',
+  read_at DATETIME NULL COMMENT 'NULL = non lue',
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL,
+  PRIMARY KEY (id),
+  KEY idx_notifications_recipient_created (recipient_id, created_at),
+  CONSTRAINT fk_notifications_recipient_id FOREIGN KEY (recipient_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT ck_notifications_type CHECK (type IN ('DEFENSE_PLANNED', 'DEFENSE_CANCELLED', 'AGREEMENT_VALIDATED', 'AGREEMENT_REJECTED', 'GRADE_PUBLISHED', 'ABSENCE_JUSTIFIED', 'URGENT_ANNOUNCEMENT'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Notifications in-app par utilisateur.';
+
 
 -- -----------------------------------------------------------------------------
 -- Vue : moyenne pondérée par module et par étudiant (notes publiées uniquement).
