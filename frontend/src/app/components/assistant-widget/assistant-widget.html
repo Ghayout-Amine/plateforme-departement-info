@@ -1,0 +1,122 @@
+<div class="assistant" [class.is-open]="open()">
+  @if (open()) {
+    <section class="panel" role="dialog" aria-label="Assistant PGDI" (keydown.escape)="close()">
+      <header class="panel-head">
+        <div class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2.5l1.9 4.6 4.6 1.9-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.9z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
+        </div>
+        <div class="titles">
+          <strong>Assistant PGDI</strong>
+          <span><i class="dot-online" aria-hidden="true"></i>{{ roleLabel() }} · vos données du portail</span>
+        </div>
+        @if (entries().length > 0) {
+          <button type="button" class="icon-btn" (click)="clear()" aria-label="Nouvelle conversation" title="Nouvelle conversation">
+            <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" /></svg>
+          </button>
+        }
+        <button type="button" class="icon-btn" (click)="close()" aria-label="Fermer l’assistant" title="Fermer">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </header>
+
+      <div class="messages" #messagesBox aria-live="polite">
+        <div class="bubble bot welcome">
+          <p>Bonjour{{ firstName() ? ' ' + firstName() : '' }} 👋 Je réponds à partir de vos vraies données du portail.</p>
+          @if (capabilities().length > 0) {
+            <p class="muted">Je peux consulter : {{ capabilities().join(', ') }}.</p>
+          }
+          @if (!configured()) {
+            <p class="warn">Le service IA n’est pas encore configuré sur ce serveur.</p>
+          }
+        </div>
+
+        @if (entries().length === 0 && suggestions().length > 0) {
+          <div class="suggestions">
+            @for (s of suggestions(); track s; let i = $index) {
+              <button type="button" class="chip" [style.animation-delay.ms]="i * 60" (click)="ask(s)" [disabled]="sending()">{{ s }}</button>
+            }
+          </div>
+        }
+
+        @for (e of entries(); track e.id) {
+          @if (e.role === 'user') {
+            <div class="bubble user">{{ e.content }}</div>
+          } @else {
+            <div class="bubble bot" [class.error]="e.error">
+              @for (b of blocks(e); track $index) {
+                @if (b.kind === 'ul') {
+                  <ul>
+                    @for (line of b.lines; track $index) {
+                      <li>
+                        @for (seg of line; track $index) {
+                          @if (seg.href) {
+                            <a [href]="seg.href" target="_blank" rel="noopener noreferrer">{{ seg.text }}</a>
+                          } @else if (seg.bold) {
+                            <strong>{{ seg.text }}</strong>
+                          } @else {
+                            <span>{{ seg.text }}</span>
+                          }
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p>
+                    @for (line of b.lines; track $index; let last = $last) {
+                      @for (seg of line; track $index) {
+                          @if (seg.href) {
+                            <a [href]="seg.href" target="_blank" rel="noopener noreferrer">{{ seg.text }}</a>
+                          } @else if (seg.bold) {
+                            <strong>{{ seg.text }}</strong>
+                          } @else {
+                            <span>{{ seg.text }}</span>
+                          }
+                        }
+                      @if (!last) { <br> }
+                    }
+                  </p>
+                }
+              }
+              @if (e.toolsUsed?.length) {
+                <div class="sources">
+                  <span>Données consultées :</span>
+                  @for (t of e.toolsUsed; track t) { <em>{{ t }}</em> }
+                </div>
+              }
+              @if (e.error) {
+                <button type="button" class="link" (click)="retry()" [disabled]="sending()">Réessayer</button>
+              }
+            </div>
+          }
+        }
+
+        @if (sending()) {
+          <div class="bubble bot typing" aria-label="L’assistant rédige une réponse">
+            <span></span><span></span><span></span>
+          </div>
+        }
+      </div>
+
+      <form class="composer" (ngSubmit)="send()">
+        <textarea #chatInput name="draft" rows="1" [(ngModel)]="draft" [maxlength]="maxLength"
+                  placeholder="Posez votre question…" (keydown)="onKeydown($event)"
+                  aria-label="Votre question pour l’assistant"></textarea>
+        <button type="submit" class="send" [disabled]="sending() || !draft.trim()" aria-label="Envoyer">
+          <svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z" /></svg>
+        </button>
+      </form>
+      <p class="disclaimer">Réponses générées par IA à partir de vos données : vérifiez les informations importantes.</p>
+    </section>
+  }
+
+  <button type="button" class="fab" (click)="toggle()" [attr.aria-expanded]="open()"
+          [attr.aria-label]="open() ? 'Fermer l’assistant PGDI' : 'Ouvrir l’assistant PGDI'">
+    @if (open()) {
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    } @else {
+      <svg viewBox="0 0 24 24" class="spark"><path d="M12 2.5l1.9 4.6 4.6 1.9-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.9z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
+      <span class="fab-label">Assistant</span>
+    }
+    @if (unread()) { <span class="badge" aria-hidden="true"></span> }
+  </button>
+</div>
