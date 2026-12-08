@@ -243,6 +243,8 @@ export class StagesValidation implements OnInit {
     this.internshipService.assignSupervisor(item.id, Number(teacherId)).subscribe({
       next: (updated) => {
         this.notice.set(`Encadrant affecté : ${updated.supervisorName}. Le stage est en cours.`);
+        // PGDI2026-105 : la suggestion affichée date d'avant l'affectation → on l'efface
+        this.closeStaffing(item);
         this.load();
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Affectation impossible pour le moment.'),

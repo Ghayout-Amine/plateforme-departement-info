@@ -142,4 +142,19 @@ describe('StagesValidation (PGDI2026-100)', () => {
     expect(component.plan.rapporteur).toBeNull();
     expect(component.plan.defenseDate).toBe('2099-06-20');
   });
+
+  it('PGDI2026-105 : la suggestion est effacée après l’affectation de l’encadrant', () => {
+    const item = {
+      id: 3, subject: 'Sujet', internshipType: 'PFE', companyName: 'Atlas', companyCity: null, companyCountry: 'MA',
+      startDate: '2027-02-01', endDate: '2027-06-30', status: 'VALIDATED', companyTutorName: null, companyTutorEmail: null,
+      companyTutorPhone: null, declaredAt: '2026-12-08T00:02:00', validationComment: null, validatedAt: null, studentId: 12,
+      studentNumber: 'ETU2026-101', studentName: 'Sara Bennani', supervisorId: null, supervisorName: null, defense: null,
+    } as unknown as Internship;
+    component.staffing.set({ '3': { loading: false, error: null, data: null } });
+    component.selectedTeacher[3] = 4;
+    component.assignSupervisor(item);
+    http.expectOne('/api/internships/3/supervisor').flush({ ...item, status: 'IN_PROGRESS', supervisorId: 4, supervisorName: 'Youssef Bennani' });
+    http.expectOne('/api/internships?status=PENDING_VALIDATION').flush([]);
+    expect(component.staffing()['3']).toBeUndefined();
+  });
 });
