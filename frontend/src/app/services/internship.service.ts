@@ -72,4 +72,12 @@ export class InternshipService {
   cancelDefense(id: number): Observable<Defense> {
     return this.http.delete<Defense>(`${this.apiUrl}/${id}/defense`);
   }
+
+  downloadDefensePv(id: number) {
+    return this.http.get(`${this.apiUrl}/${id}/defense/export/pv`, { observe: 'response', responseType: 'blob' });
+  }
+
+  downloadDefenseAttestation(id: number) {
+    return this.http.get(`${this.apiUrl}/${id}/defense/export/attestation`, { observe: 'response', responseType: 'blob' });
+  }
 }

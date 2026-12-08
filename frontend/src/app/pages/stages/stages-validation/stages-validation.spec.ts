@@ -3,16 +3,21 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { StagesValidation } from './stages-validation';
 import { Internship } from '../../../models/internship.model';
+import { AuthService } from '../../../services/auth.service';
 
 describe('StagesValidation (PGDI2026-100)', () => {
   let fixture: ComponentFixture<StagesValidation>;
   let http: HttpTestingController;
   let component: StagesValidation;
+  let role = 'ADMIN';
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [StagesValidation],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { currentRole: () => role } },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(StagesValidation);
     component = fixture.componentInstance;
@@ -83,6 +88,12 @@ describe('StagesValidation (PGDI2026-100)', () => {
     expect(component.selectedTeacher[1]).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('La note finale pourra être saisie à partir du 15/06/2099.');
     expect(component.canScore(item)).toBe(false);
+    expect(component.canDownloadDefenseDocuments(item)).toBe(false);
+    const completed = { ...item, defense: { ...item.defense!, status: 'DONE' as const, finalScore: 16 } };
+    expect(component.canDownloadDefenseDocuments(completed)).toBe(true);
+    role = 'ENSEIGNANT';
+    expect(component.canDownloadDefenseDocuments(completed)).toBe(false);
+    role = 'ADMIN';
 
     component.openPlanning(item);
     fixture.detectChanges();

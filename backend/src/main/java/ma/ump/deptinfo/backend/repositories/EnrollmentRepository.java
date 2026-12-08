@@ -39,4 +39,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     List<Long> findCurrentFiliereIds(@Param("studentId") Long studentId,
                                     @Param("statuses") Collection<EnrollmentStatus> statuses);
 
+    boolean existsByAcademicYearId(Long academicYearId);
+    boolean existsByFiliereId(Long filiereId);
+
 }

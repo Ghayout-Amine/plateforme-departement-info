@@ -15,6 +15,8 @@ import java.util.List;
  */
 public interface ExamenRepository extends JpaRepository<Examen, Long> {
 
+    boolean existsByModuleId(Long moduleId);
+
     // Examens d'une période, filtrés par groupe, salle ou module (filtres facultatifs)
     @Query("""
             SELECT DISTINCT e FROM Examen e

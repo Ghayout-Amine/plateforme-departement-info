@@ -7,6 +7,11 @@ import ma.ump.deptinfo.backend.dtos.DefenseRequestDTO;
 import ma.ump.deptinfo.backend.dtos.DefenseResponseDTO;
 import ma.ump.deptinfo.backend.dtos.DefenseResultDTO;
 import ma.ump.deptinfo.backend.services.DefenseService;
+import ma.ump.deptinfo.backend.services.DefenseDocumentService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -22,9 +27,11 @@ import org.springframework.web.bind.annotation.*;
 public class DefenseController {
 
     private final DefenseService defenseService;
+    private final DefenseDocumentService documentService;
 
-    public DefenseController(DefenseService defenseService) {
+    public DefenseController(DefenseService defenseService, DefenseDocumentService documentService) {
         this.defenseService = defenseService;
+        this.documentService = documentService;
     }
 
     // PUT /api/internships/{id}/defense
@@ -59,5 +66,26 @@ public class DefenseController {
     @Operation(summary = "Consulter la soutenance (département, étudiant, encadrant ou jury)")
     public ResponseEntity<DefenseResponseDTO> get(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(defenseService.getDefense(id, authentication.getName()));
+    }
+
+    @GetMapping("/export/pv")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CHEF_DEPARTEMENT')")
+    @Operation(summary = "Télécharger le procès-verbal d'une soutenance PFE terminée et notée")
+    public ResponseEntity<byte[]> pv(@PathVariable Long id) {
+        return pdf("PV_soutenance_PFE_" + id + ".pdf", documentService.pv(id));
+    }
+
+    @GetMapping("/export/attestation")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CHEF_DEPARTEMENT')")
+    @Operation(summary = "Télécharger l'attestation d'une soutenance PFE terminée et notée")
+    public ResponseEntity<byte[]> attestation(@PathVariable Long id) {
+        return pdf("Attestation_soutenance_PFE_" + id + ".pdf", documentService.attestation(id));
+    }
+
+    private ResponseEntity<byte[]> pdf(String filename, byte[] bytes) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+                .body(bytes);
     }
 }
