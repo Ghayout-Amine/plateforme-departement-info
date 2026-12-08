@@ -457,6 +457,16 @@ class AiAdvisorServiceTest {
     }
 
     @Test
+    @DisplayName("encadrement : les identifiants techniques sont retirés des textes affichés")
+    void staffingTextsHideIds() {
+        assertEquals("Le jury comprend un président senior et deux examinateurs.",
+                AiAdvisorService.withoutIds("Le jury comprend un président senior (id 2) et deux examinateurs."));
+        assertEquals("Mme Berrada, PES.", AiAdvisorService.withoutIds("Mme Berrada (ID: 4), PES."));
+        assertEquals("Encadrant : M. Alami.", AiAdvisorService.withoutIds("Encadrant id 1 : M. Alami."));
+        assertEquals("Modèle idéal pour 2 PFE.", AiAdvisorService.withoutIds("Modèle idéal pour 2 PFE."));
+    }
+
+    @Test
     @DisplayName("encadrement : stage refusé ou créneau passé → 400")
     void staffingValidation() {
         when(internshipRepository.findById(7L)).thenReturn(Optional.of(pfe(InternshipStatus.REJECTED)));
