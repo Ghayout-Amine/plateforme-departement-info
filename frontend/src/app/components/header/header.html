@@ -31,6 +31,7 @@
     </div>
 
     <div class="topbar-right">
+      <app-notification-bell />
       @if (auth.currentUser(); as user) {
         <a routerLink="/profile" class="user-pill" title="Accéder à mon profil">
           <span class="avatar">{{ userInitials() }}</span>

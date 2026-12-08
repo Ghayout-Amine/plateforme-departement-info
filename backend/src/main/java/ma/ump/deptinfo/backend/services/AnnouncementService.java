@@ -31,14 +31,17 @@ public class AnnouncementService {
     private final AnnouncementRepository announcementRepository;
     private final UserRepository userRepository;
     private final AnnouncementMediaStorageService mediaStorage;
+    private final NotificationService notificationService;
 
     public static final String MEDIA_PATH = "/api/actualites/media/";
 
     public AnnouncementService(AnnouncementRepository announcementRepository, UserRepository userRepository,
-                               AnnouncementMediaStorageService mediaStorage) {
+                               AnnouncementMediaStorageService mediaStorage,
+                               NotificationService notificationService) {
         this.announcementRepository = announcementRepository;
         this.userRepository = userRepository;
         this.mediaStorage = mediaStorage;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -65,18 +68,29 @@ public class AnnouncementService {
         if (announcement.getPublishedAt() == null) {
             announcement.setPublishedAt(LocalDateTime.now());
         }
-        return toResponseDTO(announcementRepository.save(announcement));
+        Announcement saved = announcementRepository.save(announcement);
+        // PGDI2026-106 : une annonce urgente prévient tous les comptes actifs
+        if (saved.getPriority() == AnnouncementPriority.URGENTE) {
+            notificationService.urgentAnnouncement(saved);
+        }
+        return toResponseDTO(saved);
     }
 
     public AnnouncementResponseDTO update(Long id, AnnouncementRequestDTO dto) {
         Announcement announcement = findAnnouncement(id);
         LocalDateTime previousDate = announcement.getPublishedAt();
+        AnnouncementPriority previousPriority = announcement.getPriority();
         apply(announcement, dto);
         applyMedia(announcement, dto);
         if (announcement.getPublishedAt() == null) {
             announcement.setPublishedAt(previousDate);
         }
-        return toResponseDTO(announcementRepository.save(announcement));
+        Announcement saved = announcementRepository.save(announcement);
+        // Notifie seulement le passage à URGENTE (pas chaque modification d'une annonce déjà urgente)
+        if (saved.getPriority() == AnnouncementPriority.URGENTE && previousPriority != AnnouncementPriority.URGENTE) {
+            notificationService.urgentAnnouncement(saved);
+        }
+        return toResponseDTO(saved);
     }
 
     // Épingler / désépingler

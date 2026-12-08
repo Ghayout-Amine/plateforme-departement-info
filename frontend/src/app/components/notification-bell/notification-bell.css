@@ -1,0 +1,62 @@
+/* PGDI2026-106 : cloche de notifications (Topbar) */
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--pgdi-border);
+  border-radius: 10px;
+  background: var(--pgdi-surface);
+  color: var(--pgdi-text);
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.bell:hover {
+  background: var(--pgdi-primary-soft);
+  border-color: var(--pgdi-primary);
+  color: var(--pgdi-primary);
+}
+
+.bell svg {
+  width: 19px;
+  height: 19px;
+}
+
+.bell.has-unread svg {
+  transform-origin: 50% 0;
+  animation: bell-ring 1.4s ease 1;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--pgdi-danger);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--pgdi-surface);
+}
+
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell.has-unread svg {
+    animation: none;
+  }
+}

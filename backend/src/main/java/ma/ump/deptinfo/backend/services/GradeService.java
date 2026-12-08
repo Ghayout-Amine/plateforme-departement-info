@@ -33,6 +33,7 @@ public class GradeService {
 
     private final ModuleCoursRepository moduleCoursRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public GradeService(
             ModuleCoursRepository moduleCoursRepository,
@@ -41,7 +42,8 @@ public class GradeService {
             StudentRepository studentRepository,
             EnrollmentEligibilityValidator enrollmentValidator,
             GradeAverageCalculator averageCalculator,
-            AcademicYearRepository academicYearRepository) {
+            AcademicYearRepository academicYearRepository,
+            NotificationService notificationService) {
         this.moduleCoursRepository = moduleCoursRepository;
         this.userRepository = userRepository;
         this.gradeRepository = gradeRepository;
@@ -49,6 +51,7 @@ public class GradeService {
         this.enrollmentValidator = enrollmentValidator;
         this.averageCalculator = averageCalculator;
         this.academicYearRepository = academicYearRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -227,7 +230,10 @@ public class GradeService {
 
         grade.setStatus(GradeStatus.PUBLISHED);
 
-        return gradeRepository.save(grade);
+        Grade saved = gradeRepository.save(grade);
+        // PGDI2026-106 : l'étudiant est prévenu de la publication
+        notificationService.gradePublished(saved);
+        return saved;
     }
 
     @Transactional(readOnly = true)

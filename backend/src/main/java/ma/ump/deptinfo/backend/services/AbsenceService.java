@@ -40,6 +40,7 @@ public class AbsenceService {
     private final GradeService gradeService;
     private final EnrollmentEligibilityValidator enrollmentValidator;
     private final JustificatifStorageService justificatifStorageService;
+    private final NotificationService notificationService;
 
     public AbsenceService(
             AbsenceRepository absenceRepository,
@@ -48,7 +49,8 @@ public class AbsenceService {
             UserRepository userRepository,
             GradeService gradeService,
             EnrollmentEligibilityValidator enrollmentValidator,
-            JustificatifStorageService justificatifStorageService) {
+            JustificatifStorageService justificatifStorageService,
+            NotificationService notificationService) {
 
         this.absenceRepository = absenceRepository;
         this.studentRepository = studentRepository;
@@ -57,6 +59,7 @@ public class AbsenceService {
         this.gradeService = gradeService;
         this.enrollmentValidator = enrollmentValidator;
         this.justificatifStorageService = justificatifStorageService;
+        this.notificationService = notificationService;
     }
 
     // Creation d'une absence par un enseignant.
@@ -171,8 +174,10 @@ public class AbsenceService {
         absence.setJustified(true);
         absence.setMotif(dto.motif().trim());
 
-        return toResponse(
-                absenceRepository.save(absence));
+        Absence saved = absenceRepository.save(absence);
+        // PGDI2026-106 : l'étudiant est prévenu du traitement de son absence
+        notificationService.absenceJustified(saved);
+        return toResponse(saved);
     }
 
     // PGDI2026-91 : depot du justificatif medical PDF.

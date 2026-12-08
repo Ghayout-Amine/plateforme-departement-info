@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { NotificationBell } from '../notification-bell/notification-bell';
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Administrateur',
@@ -13,7 +14,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 @Component({
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, NotificationBell],
   selector: 'app-header',
   styleUrl: './header.css',
   templateUrl: './header.html',

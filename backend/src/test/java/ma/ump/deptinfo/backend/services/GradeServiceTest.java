@@ -42,6 +42,9 @@ class GradeServiceTest {
     @Mock
     private ma.ump.deptinfo.backend.repositories.AcademicYearRepository academicYearRepository;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private GradeService gradeService;
 
@@ -446,6 +449,8 @@ class GradeServiceTest {
                 result.getStatus());
 
         verify(gradeRepository).save(grade);
+        // PGDI2026-106 : l'étudiant est notifié de la publication
+        verify(notificationService).gradePublished(grade);
     }
 
     @Test

@@ -97,6 +97,9 @@ export const routes: Routes = [
   // PGDI2026-100 (US59) : espace de l'encadrant (soutenances de ses PFE)
   { path: 'stages/encadrements', canActivate: [authGuard],
     loadComponent: () => import('./pages/stages/encadrements/encadrements').then(m => m.Encadrements) },
+  // PGDI2026-106 : centre de notifications (tous les rôles connectés, chacun voit les siennes)
+  { path: 'notifications', canActivate: [authGuard],
+    loadComponent: () => import('./pages/notifications/notifications').then(m => m.Notifications) },
   { path: 'stages', canActivate: [authGuard],
     loadComponent: () => import('./pages/stages/mes-stages/mes-stages').then(m => m.MesStages) },
   { path: '**', redirectTo: '' }
