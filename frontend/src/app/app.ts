@@ -4,10 +4,11 @@ import { Header } from './components/header/header';
 import { Footer } from './components/footer/footer';
 import { Sidebar } from './components/sidebar/sidebar';
 import { UiFeedbackHost } from './components/ui-feedback/ui-feedback';
+import { AssistantWidget } from './components/assistant-widget/assistant-widget';
 import { AuthService } from './services/auth.service';
 
 @Component({
-  imports: [RouterOutlet, Header, Footer, Sidebar, UiFeedbackHost],
+  imports: [RouterOutlet, Header, Footer, Sidebar, UiFeedbackHost, AssistantWidget],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
