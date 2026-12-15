@@ -9,7 +9,7 @@
 }
 
 .eyebrow {
-  color: #487674;
+  color: #9b4c28;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -17,7 +17,7 @@
 
 .page-heading h1 {
   margin: 8px 0 6px;
-  color: #1d2d2c;
+  color: #1f2937;
   font-size: clamp(24px, 3vw, 32px);
   font-weight: 800;
 }
@@ -38,20 +38,23 @@
 .info-card {
   padding: 28px 24px;
   border-radius: 16px;
-  background: linear-gradient(155deg, #243d3c 0%, #1d4ed8 100%);
-  color: #ffffff;
-  box-shadow: 0 14px 34px rgba(15, 35, 80, 0.14);
+  background: #ffffff;
+  border: 1px solid var(--pgdi-border);
+  border-top: 4px solid #9b4c28;
+  color: #1f2937;
+  box-shadow: var(--pgdi-shadow-sm);
 }
 
 .info-card h3 {
   margin: 0 0 8px;
   font-size: 20px;
   font-weight: 800;
+  color: #1f2937;
 }
 
 .info-lead {
   margin: 0 0 22px;
-  color: #dbeafe;
+  color: #4b5563;
   font-size: 13.5px;
   line-height: 1.55;
 }
@@ -61,8 +64,8 @@
   flex-direction: column;
   gap: 16px;
   padding: 18px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .info-item {
@@ -76,12 +79,13 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #93c5fd;
+  color: #9b4c28;
 }
 
 .info-item strong {
   font-size: 13.5px;
   font-weight: 600;
+  color: #1f2937;
 }
 
 .info-links {
@@ -92,7 +96,7 @@
 }
 
 .info-link {
-  color: #e0ecff;
+  color: #5d8987;
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
@@ -163,7 +167,7 @@ input:focus,
 textarea:focus {
   outline: 0;
   background: #ffffff;
-  border-color: #487674;
+  border-color: #9b4c28;
   box-shadow: 0 0 0 3px rgba(36, 85, 214, 0.14);
 }
 
@@ -197,7 +201,7 @@ textarea:focus {
   padding: 11px 24px;
   border: 0;
   border-radius: 10px;
-  background: #487674;
+  background: #9b4c28;
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -207,7 +211,7 @@ textarea:focus {
 }
 
 .submit-btn:hover:not(:disabled) {
-  background: #375c5a;
+  background: #7d3b1d;
   transform: translateY(-1px);
 }
 

@@ -370,15 +370,15 @@ export class Dashboard implements OnInit {
       const list = this.internships();
       raw = [
         { label: 'En attente', count: list.filter(i => i.status === 'PENDING_VALIDATION').length, color: '#9b4c28' },
-        { label: 'Validées', count: list.filter(i => i.status === 'VALIDATED').length, color: '#487674' },
-        { label: 'En cours', count: list.filter(i => i.status === 'IN_PROGRESS').length, color: '#243d3c' },
+        { label: 'Validées', count: list.filter(i => i.status === 'VALIDATED').length, color: '#5d8987' },
+        { label: 'En cours', count: list.filter(i => i.status === 'IN_PROGRESS').length, color: '#1f2937' },
         { label: 'Terminés', count: list.filter(i => i.status === 'COMPLETED').length, color: '#0e5a36' },
         { label: 'Refusées / Annulées', count: list.filter(i => i.status === 'REJECTED' || i.status === 'CANCELLED').length, color: '#b91c1c' },
       ];
     } else if (this.isTeacher()) {
       const planned = this.sessions().filter(s => s.status === 'PLANNED');
       raw = [
-        { label: 'Cours magistral (CM)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#243d3c' },
+        { label: 'Cours magistral (CM)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#1f2937' },
         { label: 'Travaux dirigés (TD)', count: planned.filter(s => s.sessionType === 'TD').length, color: '#0e5a36' },
         { label: 'Travaux pratiques (TP)', count: planned.filter(s => s.sessionType === 'TP').length, color: '#475569' },
       ];
@@ -386,7 +386,7 @@ export class Dashboard implements OnInit {
       const mods = this.releve()?.modules ?? [];
       raw = [
         { label: 'Validés', count: mods.filter(m => m.status === 'VALIDE').length, color: '#0e5a36' },
-        { label: 'Par compensation', count: mods.filter(m => m.status === 'VALIDE_PAR_COMPENSATION').length, color: '#487674' },
+        { label: 'Par compensation', count: mods.filter(m => m.status === 'VALIDE_PAR_COMPENSATION').length, color: '#5d8987' },
         { label: 'Non validés', count: mods.filter(m => m.status === 'NON_VALIDE').length, color: '#b91c1c' },
       ];
     }
@@ -402,7 +402,7 @@ export class Dashboard implements OnInit {
       const key = e.filiereCode || e.filiereNom || 'Autre';
       byFiliere.set(key, (byFiliere.get(key) ?? 0) + 1);
     }
-    const palette = ['#243d3c', '#0e5a36', '#487674', '#9b4c28', '#475569'];
+    const palette = ['#1f2937', '#0e5a36', '#5d8987', '#9b4c28', '#475569'];
     const raw = Array.from(byFiliere.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([label, count], idx) => ({
@@ -473,7 +473,7 @@ export class Dashboard implements OnInit {
             label,
             valueText: `${count} étudiant${count > 1 ? 's' : ''}`,
             percent: Math.round((count / max) * 100),
-            color: '#243d3c',
+            color: '#1f2937',
           });
         }
       }
@@ -486,7 +486,7 @@ export class Dashboard implements OnInit {
           label: 'Enseignants',
           valueText: String(teachersCount),
           percent: teachersCount > 0 ? Math.min(100, teachersCount * 10) : 0,
-          color: '#487674',
+          color: '#5d8987',
         },
         {
           label: 'Salles actives',
@@ -498,7 +498,7 @@ export class Dashboard implements OnInit {
           label: 'Groupes constitués',
           valueText: String(this.groupsCount()),
           percent: this.groupsCount() > 0 ? Math.min(100, this.groupsCount() * 20) : 0,
-          color: '#243d3c',
+          color: '#1f2937',
         },
         {
           label: 'Examens à venir',
@@ -520,15 +520,15 @@ export class Dashboard implements OnInit {
             label: EXAM_TYPE_LABELS[type],
             valueText: String(count),
             percent: Math.round((count / total) * 100),
-            color: type === 'FINAL' ? '#243d3c' : type === 'RATTRAPAGE' ? '#9b4c28' : '#0e5a36',
+            color: type === 'FINAL' ? '#1f2937' : type === 'RATTRAPAGE' ? '#9b4c28' : '#0e5a36',
           };
         });
       }
       const s = this.stats();
       const raw = [
-        { label: 'Modules du département', count: s?.totalModules ?? 0, color: '#243d3c' },
+        { label: 'Modules du département', count: s?.totalModules ?? 0, color: '#1f2937' },
         { label: 'Filières actives', count: s?.totalFilieres ?? 0, color: '#0e5a36' },
-        { label: 'Étudiants inscrits', count: s?.totalEtudiants ?? 0, color: '#487674' },
+        { label: 'Étudiants inscrits', count: s?.totalEtudiants ?? 0, color: '#5d8987' },
         { label: 'Annonces publiées', count: this.announcements().length, color: '#9b4c28' },
       ];
       const max = Math.max(...raw.map(r => r.count), 1);
@@ -570,8 +570,8 @@ export class Dashboard implements OnInit {
     const s = this.stats();
     const filieres = this.filiereCountFromApi() || s?.totalFilieres || 0;
     return this.buildProportionalBars([
-      { label: 'Étudiants inscrits', count: s?.totalEtudiants ?? 0, color: '#243d3c' },
-      { label: 'Filières ouvertes', count: filieres, color: '#487674' },
+      { label: 'Étudiants inscrits', count: s?.totalEtudiants ?? 0, color: '#1f2937' },
+      { label: 'Filières ouvertes', count: filieres, color: '#5d8987' },
       { label: 'Modules du département', count: s?.totalModules ?? 0, color: '#0e5a36' },
       { label: 'Groupes constitués', count: this.groupsCount(), color: '#475569' },
       { label: 'Examens à venir', count: this.examens().length, color: '#9b4c28' },
@@ -583,8 +583,8 @@ export class Dashboard implements OnInit {
     const planned = this.deptSessions().filter(s => s.status === 'PLANNED');
     const publishedRes = this.deptResources().filter(r => r.published).length;
     return this.buildProportionalBars([
-      { label: 'Cours magistraux (CM · semaine)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#243d3c' },
-      { label: 'Travaux dirigés (TD · semaine)', count: planned.filter(s => s.sessionType === 'TD').length, color: '#487674' },
+      { label: 'Cours magistraux (CM · semaine)', count: planned.filter(s => s.sessionType === 'CM').length, color: '#1f2937' },
+      { label: 'Travaux dirigés (TD · semaine)', count: planned.filter(s => s.sessionType === 'TD').length, color: '#5d8987' },
       { label: 'Travaux pratiques (TP · semaine)', count: planned.filter(s => s.sessionType === 'TP').length, color: '#0e5a36' },
       { label: 'Ressources pédagogiques publiées', count: publishedRes, color: '#9b4c28' },
     ]);
@@ -599,7 +599,7 @@ export class Dashboard implements OnInit {
       const key = t.specialty?.trim() || 'Informatique';
       bySpec.set(key, (bySpec.get(key) ?? 0) + 1);
     }
-    const palette = ['#243d3c', '#0e5a36', '#487674', '#9b4c28', '#475569'];
+    const palette = ['#1f2937', '#0e5a36', '#5d8987', '#9b4c28', '#475569'];
     const entries = Array.from(bySpec.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
     return this.buildProportionalBars(
       entries.map(([label, count], idx) => ({
@@ -637,8 +637,8 @@ export class Dashboard implements OnInit {
     const salles = this.sallesList();
     if (salles.length === 0) return [];
     const order: Array<{ type: Salle['roomType']; color: string }> = [
-      { type: 'AMPHI', color: '#243d3c' },
-      { type: 'CLASSROOM', color: '#487674' },
+      { type: 'AMPHI', color: '#1f2937' },
+      { type: 'CLASSROOM', color: '#5d8987' },
       { type: 'LAB', color: '#0e5a36' },
       { type: 'OTHER', color: '#475569' },
     ];
@@ -667,7 +667,7 @@ export class Dashboard implements OnInit {
         label: `${semester} · ${releve.decision}`,
         valueText: `${avg.toFixed(2)}/20`,
         percent: Math.min(100, Math.round((avg / 20) * 100)),
-        color: avg >= 12 ? '#0e5a36' : avg >= 10 ? '#487674' : '#dc2626',
+        color: avg >= 12 ? '#0e5a36' : avg >= 10 ? '#5d8987' : '#dc2626',
       };
     })
   );
@@ -697,7 +697,7 @@ export class Dashboard implements OnInit {
   readonly teacherResourcesBars = computed<BarMetric[]>(() => {
     const res = this.teacherResources();
     return this.buildProportionalBars([
-      { label: 'Supports de cours', count: res.filter(r => r.type === 'COURSE').length, color: '#487674' },
+      { label: 'Supports de cours', count: res.filter(r => r.type === 'COURSE').length, color: '#5d8987' },
       { label: 'Fiches TD', count: res.filter(r => r.type === 'TD').length, color: '#0e5a36' },
       { label: 'Travaux pratiques (TP)', count: res.filter(r => r.type === 'TP').length, color: '#b8860b' },
       { label: 'Stages / PFE encadrés', count: this.supervisedInternships().length, color: '#0b2545' },

@@ -23,7 +23,7 @@ select, textarea { padding: 8px 10px; border: 1px solid #c4cbd8; border-radius: 
 .ok, .ko { border: 0; border-radius: 4px; padding: 8px 16px; font-weight: 600; cursor: pointer; color: #fff; }
 .ok { background: #15803d; }
 .ko { background: #b91c1c; }
-.link { background: none; border: 0; color: #243d3c; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
+.link { background: none; border: 0; color: #1f2937; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
 .reject-box { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .reject-box label { font-weight: 600; font-size: 0.9rem; }
 .field-error { color: #b91c1c; font-size: 0.8rem; }

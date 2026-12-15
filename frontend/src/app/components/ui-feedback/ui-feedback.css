@@ -15,7 +15,7 @@
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid #e2e8f2;
-  border-left: 4px solid #487674;
+  border-left: 4px solid #9b4c28;
   border-radius: 12px;
   background: #ffffff;
   color: #1d2d2c;
@@ -38,7 +38,7 @@
   height: 8px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #487674;
+  background: #9b4c28;
 }
 
 .pgdi-toast.success .toast-dot {
@@ -102,7 +102,7 @@
   margin-bottom: 14px;
   border-radius: 12px;
   background: #ebf2f2;
-  color: #487674;
+  color: #9b4c28;
   font-size: 20px;
   font-weight: 800;
 }
@@ -154,12 +154,12 @@
 
 .btn-confirm {
   border: 0;
-  background: #487674;
+  background: #9b4c28;
   color: #ffffff;
 }
 
 .btn-confirm:hover {
-  background: #375c5a;
+  background: #7d3b1d;
 }
 
 .btn-confirm.danger {
