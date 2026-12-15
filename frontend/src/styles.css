@@ -2,28 +2,28 @@
 
 :root {
   /* Charte officielle UMP · Faculté des Sciences d'Oujda (fso.ump.ma) */
-  --pgdi-navy: #243d3c;
-  --pgdi-navy-soft: #365957;
-  --pgdi-primary: #487674;
-  --pgdi-primary-hover: #375c5a;
-  --pgdi-primary-soft: #ebf2f2;
-  --pgdi-gold: #9b4c28;
-  --pgdi-gold-soft: #fdf3ee;
-  --pgdi-teal: #0e5a36;
+  --pgdi-navy: #1f2937;
+  --pgdi-navy-soft: #334155;
+  --pgdi-primary: #9b4c28;
+  --pgdi-primary-hover: #7d3b1d;
+  --pgdi-primary-soft: #fdf3ee;
+  --pgdi-gold: #5d8987;
+  --pgdi-gold-soft: #eef5f5;
+  --pgdi-teal: #5d8987;
   --pgdi-bg: #f5f6f7;
   --pgdi-surface: #ffffff;
-  --pgdi-surface-subtle: #eff3f3;
-  --pgdi-border: #dce3e2;
-  --pgdi-text: #1d2d2c;
-  --pgdi-text-secondary: #526766;
+  --pgdi-surface-subtle: #f8f9fa;
+  --pgdi-border: #dce1e5;
+  --pgdi-text: #1f2937;
+  --pgdi-text-secondary: #52606d;
   --pgdi-success: #0e5a36;
   --pgdi-success-bg: #dcfce7;
   --pgdi-warning: #9b4c28;
   --pgdi-warning-bg: #fdf3ee;
   --pgdi-danger: #b91c1c;
   --pgdi-danger-bg: #fee2e2;
-  --pgdi-shadow-sm: 0 2px 10px rgba(36, 61, 60, 0.05);
-  --pgdi-shadow-md: 0 10px 30px rgba(36, 61, 60, 0.08);
+  --pgdi-shadow-sm: 0 2px 10px rgba(31, 41, 55, 0.05);
+  --pgdi-shadow-md: 0 10px 28px rgba(31, 41, 55, 0.08);
   --pgdi-radius: 14px;
   --pgdi-radius-sm: 9px;
 }

@@ -22,32 +22,43 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 44px 38px;
-  background: linear-gradient(145deg, #243d3c 0%, #487674 100%);
-  color: #ffffff;
-  border-right: 3px solid #9b4c28;
+  padding: 40px 36px;
+  background: linear-gradient(160deg, #fafbfb 0%, #eff2f2 100%);
+  color: #1f2937;
+  border-right: 1px solid var(--pgdi-border);
+  border-top: 4px solid #9b4c28;
+}
+
+.showcase-logo {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  margin-bottom: 14px;
 }
 
 .showcase-badge {
   align-self: flex-start;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: #fdf3ee;
+  border: 1px solid rgba(155, 76, 40, 0.25);
+  color: #9b4c28;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.12em;
 }
 
 .login-showcase h1 {
-  margin: 18px 0 12px;
-  font-size: 30px;
+  margin: 14px 0 10px;
+  font-size: 28px;
   font-weight: 800;
   line-height: 1.2;
+  color: #1f2937;
 }
 
 .showcase-desc {
-  margin: 0 0 24px;
-  color: #e3eceb;
+  margin: 0 0 22px;
+  color: #4b5563;
   font-size: 14.5px;
   line-height: 1.6;
 }
@@ -65,7 +76,7 @@
   position: relative;
   padding-left: 24px;
   font-size: 13.5px;
-  color: #eef5f4;
+  color: #374151;
 }
 
 .showcase-points li::before {
@@ -73,7 +84,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  color: #f3b597;
+  color: #9b4c28;
   font-weight: 800;
 }
 

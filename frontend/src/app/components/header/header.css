@@ -125,7 +125,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #243d3c, #487674);
+  background: linear-gradient(135deg, #9b4c28, #5d8987);
   color: #ffffff;
   font-size: 12px;
   font-weight: 750;
@@ -203,17 +203,11 @@
   color: #1d2d2c;
 }
 
-.public-mark {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #9b4c28, #487674);
-  color: #ffffff;
-  font-size: 19px;
-  font-weight: 800;
-  box-shadow: 0 4px 12px rgba(72, 118, 116, 0.25);
+.public-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .public-brand-text {
