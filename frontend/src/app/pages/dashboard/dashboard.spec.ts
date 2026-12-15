@@ -104,4 +104,63 @@ describe('Dashboard', () => {
     expect(filteredText).not.toContain('Scolarité, Étudiants & Examens');
     expect(filteredText).not.toContain('Infrastructure, Salles & Communication');
   });
+
+  it('affiche l’évolution académique semestrielle pour l’étudiant', async () => {
+    await setup('ETUDIANT');
+    httpMock.expectOne('/api/dashboard/stats').flush({
+      role: 'ETUDIANT', kpis: [], applicationsByStatus: {}, internshipsByStatus: {},
+      studentsTrackingOffers: 0, upcomingSteps: [], generatedAt: '2026-12-15T10:00:00',
+    });
+    httpMock.expectOne('/api/stats').flush({ totalEtudiants: 6, totalEnseignants: 5, totalFilieres: 3, totalModules: 8 });
+    httpMock.expectOne('/api/actualites/departement').flush([]);
+    for (const sem of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6']) {
+      httpMock.expectOne(`/api/notes/releve/me?semester=${sem}`).flush(
+        sem === 'S2' || sem === 'S3'
+          ? {
+              semester: sem,
+              semesterAverage: sem === 'S2' ? 12.1 : 13.08,
+              decision: 'ADMIS',
+              mention: 'Assez Bien',
+              modules: [{ code: 'GL501', name: 'Génie Logiciel', score: 15, status: 'VALIDE' }],
+            }
+          : { semester: sem, semesterAverage: 0, decision: '', modules: [] }
+      );
+    }
+    httpMock.expectOne('/api/absences/me').flush([]);
+    httpMock.expectOne('/api/internships/me').flush([]);
+    httpMock.expectOne(req => req.url === '/api/plannings/me').flush([]);
+    httpMock.expectOne(req => req.url === '/api/examens/me').flush([]);
+
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Mon Évolution Académique & Assiduité');
+    expect(text).toContain('Évolution des moyennes par semestre');
+    expect(text).toContain('S3 vs S2 : +0.98 pts');
+  });
+
+  it('affiche le tableau de bord pédagogique et encadrements pour l’enseignant', async () => {
+    await setup('ENSEIGNANT');
+    httpMock.expectOne('/api/dashboard/stats').flush({
+      role: 'ENSEIGNANT', kpis: [], applicationsByStatus: {}, internshipsByStatus: {},
+      studentsTrackingOffers: 0, upcomingSteps: [], generatedAt: '2026-12-15T10:00:00',
+    });
+    httpMock.expectOne('/api/stats').flush({ totalEtudiants: 6, totalEnseignants: 5, totalFilieres: 3, totalModules: 8 });
+    httpMock.expectOne('/api/actualites/departement').flush([]);
+    httpMock.expectOne(req => req.url === '/api/plannings/me').flush([
+      { id: 1, sessionDate: '2026-12-15', startTime: '08:30', endTime: '10:30', sessionType: 'CM', status: 'PLANNED', moduleCode: 'INF1', moduleNom: 'Java', salleCode: 'A1' },
+    ]);
+    httpMock.expectOne(req => req.url === '/api/examens/me').flush([]);
+    httpMock.expectOne('/api/internships/supervised').flush([
+      { id: 1, subject: 'Cloud DevOps', studentName: 'Omar Tazi', companyName: 'Capgemini', status: 'IN_PROGRESS' },
+    ]);
+    httpMock.expectOne('/api/ressources').flush([
+      { id: 1, title: 'Cours', type: 'COURSE', published: true },
+    ]);
+
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Mon Activité Pédagogique & Ressources');
+    expect(text).toContain('Mes Encadrements PFE, Planning & Annonces');
+    expect(text).toContain('Cloud DevOps');
+  });
 });

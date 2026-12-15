@@ -1,7 +1,7 @@
 <section class="dash-page">
   <header class="dash-hero">
     <div>
-      <span class="eyebrow">{{ roleBadge() }} · {{ todayLabel }}</span>
+      <span class="eyebrow">UMP · Faculté des Sciences d’Oujda · {{ roleBadge() }} · {{ todayLabel }}</span>
       @if (auth.currentUser(); as user) {
         <h1>Bonjour, {{ user.firstName }} {{ user.lastName }}</h1>
         <p>Voici l’activité récente et vos indicateurs clés du Département Informatique.</p>
@@ -254,6 +254,11 @@
                 unit: donutCenterLabel().text,
                 empty: 'Aucune convention de stage enregistrée pour le moment.'
               }" />
+              <div class="mini-stats-row">
+                <span>Avec encadrant : <strong>{{ defenseSummaryCounts().withSupervisor }}</strong></span>
+                <span>Soutenances planifiées : <strong>{{ defenseSummaryCounts().planned }}</strong></span>
+                <span>Terminées &amp; notées : <strong>{{ defenseSummaryCounts().done }}</strong></span>
+              </div>
             </article>
 
             <article class="panel">
@@ -346,33 +351,204 @@
           </div>
         </section>
       }
-    } @else {
-      <!-- Vue Enseignant / Étudiant -->
-      <div class="charts-grid">
-        <article class="panel">
-          <div class="panel-head">
-            <h2>{{ donutTitle() }}</h2>
+    } @else if (isTeacher()) {
+      <!-- Vue Enseignant structurée en pôles FSO -->
+      <section class="dash-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="sec-num">01</span>
+            <div>
+              <h2>Mon Activité Pédagogique &amp; Ressources</h2>
+              <p>Charge de séances hebdomadaire, supports publiés et évaluations à venir.</p>
+            </div>
           </div>
-          <ng-container *ngTemplateOutlet="donutTpl; context: {
-            segments: donutSegments(),
-            count: donutCenterLabel().count,
-            unit: donutCenterLabel().text,
-            empty: 'Aucune donnée analytique disponible pour le moment.'
-          }" />
-        </article>
+          <div class="section-links">
+            <a routerLink="/grades" class="sec-link">Saisir les notes →</a>
+            <a routerLink="/absences" class="sec-link">Absences →</a>
+            <a routerLink="/ressources" class="sec-link">Ressources →</a>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>{{ donutTitle() }}</h2>
+              <a routerLink="/emploi-du-temps" class="panel-link">Emploi du temps →</a>
+            </div>
+            <ng-container *ngTemplateOutlet="donutTpl; context: {
+              segments: donutSegments(),
+              count: donutCenterLabel().count,
+              unit: donutCenterLabel().text,
+              empty: 'Aucune séance planifiée cette semaine.'
+            }" />
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Mes ressources &amp; encadrements</h2>
+              <a routerLink="/ressources" class="panel-link">Gérer →</a>
+            </div>
+            <ng-container *ngTemplateOutlet="barsTpl; context: {
+              bars: teacherResourcesBars(),
+              empty: 'Aucune ressource ni encadrement enregistré pour le moment.'
+            }" />
+          </article>
+        </div>
+      </section>
+
+      <section class="dash-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="sec-num">02</span>
+            <div>
+              <h2>Mes Encadrements PFE, Planning &amp; Annonces</h2>
+              <p>Suivi des stagiaires encadrés, prochaines séances et actualités du département.</p>
+            </div>
+          </div>
+          <div class="section-links">
+            <a routerLink="/stages/encadrements" class="sec-link">Mes encadrements →</a>
+            <a routerLink="/examens" class="sec-link">Examens →</a>
+          </div>
+        </div>
+
+        <div class="lists-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Stages &amp; PFE encadrés</h2>
+              <a routerLink="/stages/encadrements" class="panel-link">Tout voir →</a>
+            </div>
+            @if (supervisedInternships().length === 0) {
+              <p class="empty-msg">Aucun stage ni PFE encadré pour le moment.</p>
+            } @else {
+              <ul class="item-list">
+                @for (st of supervisedInternships().slice(0, 5); track st.id) {
+                  <li>
+                    <div class="item-main">
+                      <strong>{{ st.subject }}</strong>
+                      <span>{{ st.studentName }} · {{ st.companyName }}{{ st.defense ? ' · Soutenance le ' + shortDate(st.defense.defenseDate) : '' }}</span>
+                    </div>
+                    <span class="pill">{{ internshipStatusLabels[st.status] }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Prochaines séances &amp; examens</h2>
+              <a routerLink="/emploi-du-temps" class="panel-link">Planning →</a>
+            </div>
+            @if (upcomingSessions().length === 0 && upcomingExams().length === 0) {
+              <p class="empty-msg">Aucune séance ni épreuve programmée pour les prochains jours.</p>
+            } @else {
+              <ul class="item-list">
+                @for (se of upcomingSessions(); track se.id) {
+                  <li>
+                    <div class="item-main">
+                      <strong>{{ se.moduleCode }} · {{ se.moduleNom }}</strong>
+                      <span>{{ shortDate(se.sessionDate) }} · {{ hhmm(se.startTime) }}–{{ hhmm(se.endTime) }} · Salle {{ se.salleCode }}</span>
+                    </div>
+                    <span class="pill">{{ se.sessionType }}</span>
+                  </li>
+                }
+                @for (ex of upcomingExams(); track ex.id) {
+                  <li>
+                    <div class="item-main">
+                      <strong>{{ ex.title }}</strong>
+                      <span>{{ shortDate(ex.examDate) }} · {{ hhmm(ex.startTime) }} · {{ ex.moduleCode }}</span>
+                    </div>
+                    <span class="pill exam">{{ examTypeLabels[ex.examType] }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        </div>
+
+        <ng-container *ngTemplateOutlet="announcementsPanelTpl" />
+      </section>
+    } @else {
+      <!-- Vue Étudiant centrée sur son évolution académique -->
+      <section class="dash-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="sec-num">01</span>
+            <div>
+              <h2>Mon Évolution Académique &amp; Assiduité</h2>
+              <p>Progression de vos moyennes semestrielles, validation des modules et suivi des absences.</p>
+            </div>
+          </div>
+          <div class="section-links">
+            @if (studentTrendSummary()) {
+              <span class="trend-chip">{{ studentTrendSummary() }}</span>
+            }
+            <a routerLink="/grades" class="sec-link">Relevé &amp; PDF →</a>
+            <a routerLink="/absences" class="sec-link">Mes absences →</a>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Évolution des moyennes par semestre</h2>
+              <a routerLink="/grades" class="panel-link">Détails →</a>
+            </div>
+            <ng-container *ngTemplateOutlet="barsTpl; context: {
+              bars: semesterEvolutionBars(),
+              empty: 'Aucune note publiée sur vos semestres pour le moment.'
+            }" />
+            <div class="mini-stats-row">
+              <span>Absences totales : <strong>{{ studentAttendanceStats().total }}</strong></span>
+              <span>Justifiées : <strong>{{ studentAttendanceStats().justified }}</strong></span>
+              @if (studentAttendanceStats().pending > 0) {
+                <span>En attente : <strong>{{ studentAttendanceStats().pending }}</strong></span>
+              }
+              <span>Non justifiées : <strong>{{ studentAttendanceStats().unjustified }}</strong></span>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>{{ donutTitle() }}</h2>
+              <a routerLink="/grades" class="panel-link">Notes →</a>
+            </div>
+            <ng-container *ngTemplateOutlet="donutTpl; context: {
+              segments: donutSegments(),
+              count: donutCenterLabel().count,
+              unit: donutCenterLabel().text,
+              empty: 'Aucune donnée analytique disponible pour le moment.'
+            }" />
+          </article>
+        </div>
 
         <article class="panel">
           <div class="panel-head">
             <h2>{{ barTitle() }}</h2>
+            <a routerLink="/grades" class="panel-link">Tous mes modules →</a>
           </div>
           <ng-container *ngTemplateOutlet="barsTpl; context: {
             bars: barMetrics(),
-            empty: 'Aucune statistique chiffrée disponible pour le moment.'
+            empty: 'Aucune note publiée pour le semestre en cours.'
           }" />
         </article>
-      </div>
+      </section>
 
-      @if (isStudent()) {
+      <section class="dash-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="sec-num">02</span>
+            <div>
+              <h2>Stage, Candidatures, Planning &amp; Annonces</h2>
+              <p>Avancement de vos démarches professionnelles et agenda de la semaine.</p>
+            </div>
+          </div>
+          <div class="section-links">
+            <a routerLink="/stages/offres" class="sec-link">Offres de stage →</a>
+            <a routerLink="/stages/candidatures" class="sec-link">Mes candidatures →</a>
+          </div>
+        </div>
+
         @if (serverStats(); as ss) {
           <article class="panel apps-panel">
             <div class="panel-head">
@@ -417,42 +593,42 @@
             </div>
           </article>
         }
-      }
 
-      <div class="lists-grid">
-        <article class="panel">
-          <div class="panel-head">
-            <h2>Prochaines séances &amp; examens</h2>
-            <a routerLink="/emploi-du-temps" class="panel-link">Planning →</a>
-          </div>
-          @if (upcomingSessions().length === 0 && upcomingExams().length === 0) {
-            <p class="empty-msg">Aucune séance ni épreuve programmée pour les prochains jours.</p>
-          } @else {
-            <ul class="item-list">
-              @for (se of upcomingSessions(); track se.id) {
-                <li>
-                  <div class="item-main">
-                    <strong>{{ se.moduleCode }} · {{ se.moduleNom }}</strong>
-                    <span>{{ shortDate(se.sessionDate) }} · {{ hhmm(se.startTime) }}–{{ hhmm(se.endTime) }} · Salle {{ se.salleCode }}</span>
-                  </div>
-                  <span class="pill">{{ se.sessionType }}</span>
-                </li>
-              }
-              @for (ex of upcomingExams(); track ex.id) {
-                <li>
-                  <div class="item-main">
-                    <strong>{{ ex.title }}</strong>
-                    <span>{{ shortDate(ex.examDate) }} · {{ hhmm(ex.startTime) }} · {{ ex.moduleCode }}</span>
-                  </div>
-                  <span class="pill exam">{{ examTypeLabels[ex.examType] }}</span>
-                </li>
-              }
-            </ul>
-          }
-        </article>
+        <div class="lists-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Prochaines séances &amp; examens</h2>
+              <a routerLink="/emploi-du-temps" class="panel-link">Planning →</a>
+            </div>
+            @if (upcomingSessions().length === 0 && upcomingExams().length === 0) {
+              <p class="empty-msg">Aucune séance ni épreuve programmée pour les prochains jours.</p>
+            } @else {
+              <ul class="item-list">
+                @for (se of upcomingSessions(); track se.id) {
+                  <li>
+                    <div class="item-main">
+                      <strong>{{ se.moduleCode }} · {{ se.moduleNom }}</strong>
+                      <span>{{ shortDate(se.sessionDate) }} · {{ hhmm(se.startTime) }}–{{ hhmm(se.endTime) }} · Salle {{ se.salleCode }}</span>
+                    </div>
+                    <span class="pill">{{ se.sessionType }}</span>
+                  </li>
+                }
+                @for (ex of upcomingExams(); track ex.id) {
+                  <li>
+                    <div class="item-main">
+                      <strong>{{ ex.title }}</strong>
+                      <span>{{ shortDate(ex.examDate) }} · {{ hhmm(ex.startTime) }} · {{ ex.moduleCode }}</span>
+                    </div>
+                    <span class="pill exam">{{ examTypeLabels[ex.examType] }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
 
-        <ng-container *ngTemplateOutlet="announcementsPanelTpl" />
-      </div>
+          <ng-container *ngTemplateOutlet="announcementsPanelTpl" />
+        </div>
+      </section>
     }
   }
 </section>

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 import { NotificationBell } from './notification-bell';
 
 describe('NotificationBell (PGDI2026-106)', () => {
@@ -11,7 +12,12 @@ describe('NotificationBell (PGDI2026-106)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [NotificationBell],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: () => true } },
+      ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(NotificationBell);

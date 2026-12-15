@@ -128,6 +128,9 @@ export class Dashboard implements OnInit {
   readonly deptResources = signal<LearningResource[]>([]);
   readonly sallesList = signal<Salle[]>([]);
   readonly activePole = signal<DashboardPole>('all');
+  readonly semesterHistory = signal<Array<{ semester: string; releve: ReleveNotes }>>([]);
+  readonly supervisedInternships = signal<Internship[]>([]);
+  readonly teacherResources = signal<LearningResource[]>([]);
 
   readonly poleTabs: ReadonlyArray<{ id: DashboardPole; label: string }> = [
     { id: 'all', label: 'Vue d’ensemble' },
@@ -258,6 +261,9 @@ export class Dashboard implements OnInit {
 
     if (this.isTeacher()) {
       const planned = this.sessions().filter(se => se.status === 'PLANNED').length;
+      const supervised = this.supervisedInternships();
+      const plannedDefenses = supervised.filter(i => i.defense?.status === 'PLANNED').length;
+      const publishedRes = this.teacherResources().filter(r => r.published).length;
       const pinned = this.announcements().filter(a => a.pinned || a.priority === 'URGENTE').length;
       return [
         {
@@ -268,25 +274,25 @@ export class Dashboard implements OnInit {
           route: '/emploi-du-temps',
         },
         {
+          label: 'Stages & PFE encadrés',
+          value: String(supervised.length),
+          sub: plannedDefenses > 0 ? `${plannedDefenses} soutenance(s) planifiée(s)` : 'Suivi des encadrements',
+          tone: 'teal',
+          route: '/stages/encadrements',
+        },
+        {
+          label: 'Ressources publiées',
+          value: String(publishedRes),
+          sub: `${this.teacherResources().length} support(s) déposé(s)`,
+          tone: 'amber',
+          route: '/ressources',
+        },
+        {
           label: 'Examens à venir',
           value: String(this.examens().length),
-          sub: 'Calendrier des épreuves',
+          sub: `${pinned} annonce(s) urgente(s) ou épinglée(s)`,
           tone: 'violet',
           route: '/examens',
-        },
-        {
-          label: 'Offre de formation',
-          value: String(s?.totalModules ?? '—'),
-          sub: `${s?.totalFilieres ?? '—'} filières · ${s?.totalEtudiants ?? '—'} étudiants`,
-          tone: 'teal',
-          route: '/filieres',
-        },
-        {
-          label: 'Annonces publiées',
-          value: String(this.announcements().length),
-          sub: `${pinned} urgente(s) ou épinglée(s)`,
-          tone: pinned > 0 ? 'amber' : 'green',
-          route: '/actualites',
         },
       ];
     }
@@ -340,7 +346,8 @@ export class Dashboard implements OnInit {
   readonly donutTitle = computed(() => {
     if (this.isManager()) return 'Stages & PFE par statut';
     if (this.isTeacher()) return 'Mes séances par type (semaine)';
-    return 'Validation des modules (S3)';
+    const sem = this.releve()?.semester ?? 'S3';
+    return `Validation des modules (${sem})`;
   });
 
   readonly donutCenterLabel = computed(() => {
@@ -652,6 +659,61 @@ export class Dashboard implements OnInit {
     return this.buildProportionalBars(items);
   });
 
+  /** Évolution académique de l'étudiant sur tous les semestres disponibles (S1..S6). */
+  readonly semesterEvolutionBars = computed<BarMetric[]>(() =>
+    this.semesterHistory().map(({ semester, releve }) => {
+      const avg = releve.semesterAverage;
+      return {
+        label: `${semester} · ${releve.decision}`,
+        valueText: `${avg.toFixed(2)}/20`,
+        percent: Math.min(100, Math.round((avg / 20) * 100)),
+        color: avg >= 12 ? '#0d6e5d' : avg >= 10 ? '#1a4b8c' : '#dc2626',
+      };
+    })
+  );
+
+  readonly studentTrendSummary = computed(() => {
+    const hist = this.semesterHistory();
+    if (hist.length >= 2) {
+      const prev = hist[hist.length - 2];
+      const curr = hist[hist.length - 1];
+      const diff = curr.releve.semesterAverage - prev.releve.semesterAverage;
+      const sign = diff > 0 ? '+' : '';
+      return `${curr.semester} vs ${prev.semester} : ${sign}${diff.toFixed(2)} pts`;
+    }
+    const rel = this.releve();
+    return rel ? `${rel.semester} · ${rel.semesterAverage.toFixed(2)}/20 (${rel.decision})` : '';
+  });
+
+  readonly studentAttendanceStats = computed(() => {
+    const abs = this.absences();
+    const justified = abs.filter(a => a.justified || a.status === 'JUSTIFIED').length;
+    const pending = abs.filter(a => !a.justified && a.status === 'PENDING_JUSTIFICATION').length;
+    const unjustified = Math.max(0, abs.length - justified - pending);
+    return { total: abs.length, justified, pending, unjustified };
+  });
+
+  /** Activité pédagogique de l'enseignant : ressources déposées, examens et encadrements. */
+  readonly teacherResourcesBars = computed<BarMetric[]>(() => {
+    const res = this.teacherResources();
+    return this.buildProportionalBars([
+      { label: 'Supports de cours', count: res.filter(r => r.type === 'COURSE').length, color: '#1a4b8c' },
+      { label: 'Fiches TD', count: res.filter(r => r.type === 'TD').length, color: '#0d6e5d' },
+      { label: 'Travaux pratiques (TP)', count: res.filter(r => r.type === 'TP').length, color: '#b8860b' },
+      { label: 'Stages / PFE encadrés', count: this.supervisedInternships().length, color: '#0b2545' },
+      { label: 'Examens à venir', count: this.examens().length, color: '#475569' },
+    ]);
+  });
+
+  readonly defenseSummaryCounts = computed(() => {
+    const list = this.internships();
+    return {
+      planned: list.filter(i => i.defense?.status === 'PLANNED').length,
+      done: list.filter(i => i.defense?.status === 'DONE').length,
+      withSupervisor: list.filter(i => !!i.supervisorId).length,
+    };
+  });
+
   ngOnInit(): void {
     this.loadDashboard();
   }
@@ -706,20 +768,32 @@ export class Dashboard implements OnInit {
         ...common$,
         sessions: this.planningService.getMyWeek(this.todayIso).pipe(catchError(() => of([] as Planning[]))),
         examens: this.examenService.getMine(this.todayIso).pipe(catchError(() => of([] as Examen[]))),
+        supervised: this.internshipService.getSupervised().pipe(catchError(() => of([] as Internship[]))),
+        resources: this.resourceService.list(null, null).pipe(catchError(() => of([] as LearningResource[]))),
       }).subscribe(res => {
         this.stats.set(res.stats);
         this.announcements.set(res.announcements);
         this.sessions.set(res.sessions);
         this.examens.set(res.examens);
+        this.supervisedInternships.set(res.supervised);
+        this.teacherResources.set(res.resources);
         this.loading.set(false);
       });
       return;
     }
 
-    // Étudiant
+    // Étudiant : charger tous les semestres (S1..S6) pour tracer son évolution académique
+    const semesters: string[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
     forkJoin({
       ...common$,
-      releve: this.gradeService.getMyReleve('S3').pipe(catchError(() => of(null))),
+      releves: forkJoin(
+        semesters.map(sem =>
+          this.gradeService.getMyReleve(sem).pipe(
+            map(rel => (rel && rel.modules && rel.modules.length > 0 ? { semester: sem, releve: rel } : null)),
+            catchError(() => of(null))
+          )
+        )
+      ),
       absences: this.absenceService.getMyAbsences().pipe(catchError(() => of([] as Absence[]))),
       myInternships: this.internshipService.getMine().pipe(catchError(() => of([] as Internship[]))),
       sessions: this.planningService.getMyWeek(this.todayIso).pipe(catchError(() => of([] as Planning[]))),
@@ -727,7 +801,10 @@ export class Dashboard implements OnInit {
     }).subscribe(res => {
       this.stats.set(res.stats);
       this.announcements.set(res.announcements);
-      this.releve.set(res.releve);
+      const history = res.releves.filter((x): x is { semester: string; releve: ReleveNotes } => x !== null);
+      this.semesterHistory.set(history);
+      const s3 = history.find(x => x.semester === 'S3')?.releve ?? history[history.length - 1]?.releve ?? null;
+      this.releve.set(s3);
       this.absences.set(res.absences);
       this.myInternships.set(res.myInternships);
       this.sessions.set(res.sessions);
