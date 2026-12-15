@@ -1,29 +1,29 @@
 /* PGDI2026-97 : Design System global unifié (variables, typographie, impression, scroll) */
 
 :root {
-  /* Charte institutionnelle UMP · Faculté des Sciences d'Oujda */
-  --pgdi-navy: #0b2545;
-  --pgdi-navy-soft: #133a6b;
-  --pgdi-primary: #1a4b8c;
-  --pgdi-primary-hover: #123769;
-  --pgdi-primary-soft: #eaf0f9;
-  --pgdi-gold: #b8860b;
-  --pgdi-gold-soft: #fdf6e3;
-  --pgdi-teal: #0d6e5d;
-  --pgdi-bg: #f4f6f9;
+  /* Charte officielle UMP · Faculté des Sciences d'Oujda (fso.ump.ma) */
+  --pgdi-navy: #243d3c;
+  --pgdi-navy-soft: #365957;
+  --pgdi-primary: #487674;
+  --pgdi-primary-hover: #375c5a;
+  --pgdi-primary-soft: #ebf2f2;
+  --pgdi-gold: #9b4c28;
+  --pgdi-gold-soft: #fdf3ee;
+  --pgdi-teal: #0e5a36;
+  --pgdi-bg: #f5f6f7;
   --pgdi-surface: #ffffff;
-  --pgdi-surface-subtle: #f8fafd;
-  --pgdi-border: #dce3ee;
-  --pgdi-text: #0f223d;
-  --pgdi-text-secondary: #53637b;
-  --pgdi-success: #0d6e5d;
+  --pgdi-surface-subtle: #eff3f3;
+  --pgdi-border: #dce3e2;
+  --pgdi-text: #1d2d2c;
+  --pgdi-text-secondary: #526766;
+  --pgdi-success: #0e5a36;
   --pgdi-success-bg: #dcfce7;
-  --pgdi-warning: #b45309;
-  --pgdi-warning-bg: #fef3c7;
-  --pgdi-danger: #dc2626;
+  --pgdi-warning: #9b4c28;
+  --pgdi-warning-bg: #fdf3ee;
+  --pgdi-danger: #b91c1c;
   --pgdi-danger-bg: #fee2e2;
-  --pgdi-shadow-sm: 0 2px 10px rgba(11, 37, 69, 0.05);
-  --pgdi-shadow-md: 0 10px 30px rgba(11, 37, 69, 0.08);
+  --pgdi-shadow-sm: 0 2px 10px rgba(36, 61, 60, 0.05);
+  --pgdi-shadow-md: 0 10px 30px rgba(36, 61, 60, 0.08);
   --pgdi-radius: 14px;
   --pgdi-radius-sm: 9px;
 }

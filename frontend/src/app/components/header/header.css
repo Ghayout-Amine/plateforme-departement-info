@@ -30,15 +30,15 @@
   border: 1px solid #dce3ef;
   border-radius: 10px;
   background: #ffffff;
-  color: #14264b;
+  color: #1d2d2c;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .menu-toggle:hover {
-  background: #f3f6fb;
-  border-color: #2455d6;
-  color: #2455d6;
+  background: var(--pgdi-surface-subtle);
+  border-color: var(--pgdi-primary);
+  color: var(--pgdi-primary);
 }
 
 .menu-toggle svg {
@@ -55,7 +55,7 @@
   border: 1px solid #dce3ef;
   border-radius: 10px;
   background: #f8fafd;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
@@ -68,9 +68,9 @@
 }
 
 .btn-back:hover {
-  background: #eaf1ff;
-  border-color: #2455d6;
-  color: #2455d6;
+  background: var(--pgdi-primary-soft);
+  border-color: var(--pgdi-primary);
+  color: var(--pgdi-primary);
   transform: translateX(-2px);
 }
 
@@ -84,7 +84,7 @@
 .context-title {
   font-size: 14px;
   font-weight: 700;
-  color: #14264b;
+  color: #1d2d2c;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -125,7 +125,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0f2350, #2455d6);
+  background: linear-gradient(135deg, #243d3c, #487674);
   color: #ffffff;
   font-size: 12px;
   font-weight: 750;
@@ -139,13 +139,13 @@
 
 .user-meta strong {
   font-size: 13px;
-  color: #14264b;
+  color: var(--pgdi-text);
 }
 
 .user-meta small {
   font-size: 11px;
   font-weight: 600;
-  color: #2455d6;
+  color: var(--pgdi-gold);
 }
 
 .btn-logout {
@@ -200,7 +200,7 @@
   align-items: center;
   gap: 12px;
   text-decoration: none;
-  color: #14264b;
+  color: #1d2d2c;
 }
 
 .public-mark {
@@ -209,11 +209,11 @@
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #0f2350, #2455d6);
+  background: linear-gradient(135deg, #9b4c28, #487674);
   color: #ffffff;
   font-size: 19px;
   font-weight: 800;
-  box-shadow: 0 4px 12px rgba(36, 85, 214, 0.25);
+  box-shadow: 0 4px 12px rgba(72, 118, 116, 0.25);
 }
 
 .public-brand-text {
@@ -250,25 +250,25 @@
 }
 
 .public-nav a:hover {
-  background: #eef3fc;
-  color: #2455d6;
+  background: var(--pgdi-primary-soft);
+  color: var(--pgdi-primary);
 }
 
 .public-nav a.active {
-  background: #eaf1ff;
-  color: #2455d6;
+  background: var(--pgdi-primary-soft);
+  color: var(--pgdi-primary);
 }
 
 .public-nav a.nav-cta {
   margin-left: 8px;
   padding: 9px 18px;
-  background: #2455d6;
+  background: var(--pgdi-primary);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(36, 85, 214, 0.28);
+  box-shadow: 0 4px 12px rgba(72, 118, 116, 0.28);
 }
 
 .public-nav a.nav-cta:hover {
-  background: #1a41ad;
+  background: var(--pgdi-primary-hover);
   color: #ffffff;
 }
 
@@ -280,7 +280,7 @@
   border: 1px solid #dce3ef;
   border-radius: 9px;
   background: #ffffff;
-  color: #14264b;
+  color: #1d2d2c;
   cursor: pointer;
 }
 

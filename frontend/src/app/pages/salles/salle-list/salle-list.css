@@ -26,7 +26,7 @@
 
 .page-heading h1 {
   margin: 9px 0;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: clamp(25px, 3vw, 32px);
   font-weight: 750;
 }
@@ -44,7 +44,7 @@
   gap: 9px;
   padding: 12px 18px;
   border-radius: 9px;
-  background: #2455d6;
+  background: #487674;
   color: white;
   font-size: 13px;
   font-weight: 650;
@@ -78,7 +78,7 @@
   font-size: 25px;
 }
 
-.stat-icon.blue { background: #eaf1ff; color: #2860d9; }
+.stat-icon.blue { background: #ebf2f2; color: #2860d9; }
 .stat-icon.teal { background: #e4f8f5; color: #159b8a; }
 .stat-icon.violet { background: #f0eaff; color: #8253d6; }
 
@@ -99,7 +99,7 @@
   border: 1px solid #e9edf4;
   border-radius: 14px;
   background: white;
-  box-shadow: 0 5px 20px #1e3a8a08;
+  box-shadow: 0 5px 20px #243d3c08;
 }
 
 .table-heading {
@@ -231,7 +231,7 @@ td {
   padding: 9px 15px;
   border: 0;
   border-radius: 7px;
-  background: #2455d6;
+  background: #487674;
   color: white;
   cursor: pointer;
 }
@@ -287,7 +287,7 @@ td {
   font-weight: 650;
 }
 
-.type-AMPHI { background: #eaf1ff; color: #2860d9; }
+.type-AMPHI { background: #ebf2f2; color: #2860d9; }
 .type-CLASSROOM { background: #e4f8f5; color: #127c6f; }
 .type-LAB { background: #f0eaff; color: #6f43c0; }
 .type-OTHER { background: #f2f4f7; color: #5b6576; }

@@ -9,7 +9,7 @@
 }
 
 .eyebrow {
-  color: #2455d6;
+  color: #487674;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -17,7 +17,7 @@
 
 .page-heading h1 {
   margin: 8px 0 6px;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: clamp(24px, 3vw, 32px);
   font-weight: 800;
 }
@@ -38,7 +38,7 @@
 .info-card {
   padding: 28px 24px;
   border-radius: 16px;
-  background: linear-gradient(155deg, #0d1f49 0%, #1d4ed8 100%);
+  background: linear-gradient(155deg, #243d3c 0%, #1d4ed8 100%);
   color: #ffffff;
   box-shadow: 0 14px 34px rgba(15, 35, 80, 0.14);
 }
@@ -113,7 +113,7 @@
 
 .contact-card h2 {
   margin: 0 0 18px;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 19px;
   font-weight: 750;
 }
@@ -149,7 +149,7 @@ textarea {
   border: 1px solid #d5deec;
   border-radius: 10px;
   background: #f9fbfe;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 14px;
   font-family: inherit;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
@@ -163,7 +163,7 @@ input:focus,
 textarea:focus {
   outline: 0;
   background: #ffffff;
-  border-color: #2455d6;
+  border-color: #487674;
   box-shadow: 0 0 0 3px rgba(36, 85, 214, 0.14);
 }
 
@@ -197,7 +197,7 @@ textarea:focus {
   padding: 11px 24px;
   border: 0;
   border-radius: 10px;
-  background: #2455d6;
+  background: #487674;
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -207,7 +207,7 @@ textarea:focus {
 }
 
 .submit-btn:hover:not(:disabled) {
-  background: #1a41ad;
+  background: #375c5a;
   transform: translateY(-1px);
 }
 

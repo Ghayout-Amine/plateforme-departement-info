@@ -66,7 +66,7 @@
   border: 1px solid #d5deec;
   border-radius: 9px;
   background: #ffffff;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
@@ -115,7 +115,7 @@
   gap: 6px;
   padding: 20px 22px;
   border: 1px solid #dfe6f2;
-  border-top: 3px solid #1e3a8a;
+  border-top: 3px solid #243d3c;
   border-radius: 14px;
   background: #ffffff;
   text-decoration: none;
@@ -149,7 +149,7 @@
 }
 
 .kpi-value {
-  color: #0f2350;
+  color: #243d3c;
   font-size: 27px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -196,13 +196,13 @@
 
 .panel-head h2 {
   margin: 0;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 16px;
   font-weight: 750;
 }
 
 .panel-link {
-  color: #2455d6;
+  color: #487674;
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
@@ -256,7 +256,7 @@
 }
 
 .donut-center strong {
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 24px;
   font-weight: 800;
   line-height: 1.1;
@@ -297,7 +297,7 @@
 }
 
 .legend-val {
-  color: #0f2350;
+  color: #243d3c;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -326,7 +326,7 @@
 }
 
 .bar-meta strong {
-  color: #0f2350;
+  color: #243d3c;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -376,7 +376,7 @@
 }
 
 .item-main strong {
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 13.5px;
   font-weight: 650;
   white-space: nowrap;
@@ -393,7 +393,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: #eff4ff;
-  color: #1e3a8a;
+  color: #243d3c;
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -410,7 +410,7 @@
 }
 
 .pill.pinned {
-  background: #0f2350;
+  background: #243d3c;
   color: #ffffff;
 }
 
@@ -491,17 +491,17 @@
 }
 
 a.apps-figure:hover {
-  border-color: #2455d6;
+  border-color: #487674;
 }
 
 .apps-figure strong {
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 1.5rem;
   line-height: 1.1;
 }
 
 .apps-figure span {
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 13px;
   font-weight: 700;
 }
@@ -512,7 +512,7 @@ a.apps-figure:hover {
 }
 
 .apps-panel .empty-msg a {
-  color: #2455d6;
+  color: #487674;
   font-weight: 700;
 }
 
@@ -540,13 +540,13 @@ a.apps-figure:hover {
 }
 
 .pole-tab:hover {
-  color: #0f2350;
+  color: #243d3c;
   background: rgba(255, 255, 255, 0.7);
 }
 
 .pole-tab.active {
   background: #ffffff;
-  color: #14264b;
+  color: #1d2d2c;
   box-shadow: 0 2px 8px rgba(15, 35, 80, 0.08);
 }
 
@@ -584,7 +584,7 @@ a.apps-figure:hover {
   height: 34px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: #14264b;
+  background: #1d2d2c;
   color: #ffffff;
   font-size: 13px;
   font-weight: 800;
@@ -595,7 +595,7 @@ a.apps-figure:hover {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #14264b;
+  color: #1d2d2c;
 }
 
 .section-head p {
@@ -618,7 +618,7 @@ a.apps-figure:hover {
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid #dbe4f2;
-  color: #1e3a8a;
+  color: #243d3c;
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
@@ -626,7 +626,7 @@ a.apps-figure:hover {
 }
 
 .sec-link:hover {
-  border-color: #2455d6;
+  border-color: #487674;
   background: #eff4ff;
 }
 
@@ -639,7 +639,7 @@ a.apps-figure:hover {
   padding: 0 5px;
   border-radius: 999px;
   background: #dbe4f2;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 11px;
   font-weight: 800;
 }

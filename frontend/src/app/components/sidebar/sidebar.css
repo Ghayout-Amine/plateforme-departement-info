@@ -11,9 +11,9 @@
   display: flex;
   flex-direction: column;
   width: 248px;
-  background: linear-gradient(180deg, #0b2545 0%, #10325d 100%);
-  color: #e6ecf8;
-  border-right: 1px solid rgba(184, 134, 11, 0.25);
+  background: linear-gradient(180deg, #243d3c 0%, #345755 100%);
+  color: #e8f0ef;
+  border-right: 1px solid rgba(155, 76, 40, 0.35);
   transition: width 0.2s ease, transform 0.24s ease;
 }
 
@@ -45,8 +45,8 @@
   height: 38px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, #1a4b8c, #0d6e5d);
-  border: 1px solid rgba(212, 160, 36, 0.55);
+  background: linear-gradient(135deg, #9b4c28, #487674);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   color: #ffffff;
   font-size: 18px;
   font-weight: 800;
@@ -134,10 +134,11 @@
 }
 
 .nav-link.active {
-  background: #2455d6;
+  background: #487674;
+  border-left: 3px solid #d4825a;
   color: #ffffff;
   font-weight: 650;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 4px 12px rgba(20, 35, 34, 0.28);
 }
 
 .nav-icon {
