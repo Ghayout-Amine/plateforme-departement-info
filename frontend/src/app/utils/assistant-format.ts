@@ -12,7 +12,7 @@ export interface ReplyBlock {
   lines: Segment[][];
 }
 
-const LINK = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?»"'])/g;
+const LINK = /<?(https?:\/\/[^\s<>()]+[^\s<>().,;:!?»"'])>?/g;
 
 /** Découpe une ligne en morceaux : texte, **gras** et liens. */
 export function inlineSegments(line: string): Segment[] {
@@ -25,7 +25,8 @@ export function inlineSegments(line: string): Segment[] {
     for (const match of text.matchAll(LINK)) {
       const start = match.index ?? 0;
       if (start > last) segments.push({ text: text.slice(last, start), bold });
-      segments.push({ text: match[0], href: match[0], bold });
+      const href = match[1];
+      segments.push({ text: href, href, bold });
       last = start + match[0].length;
     }
     if (last < text.length) segments.push({ text: text.slice(last), bold });

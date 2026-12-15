@@ -50,16 +50,20 @@ export class Sidebar {
 
   readonly sections = computed<NavSection[]>(() => {
     const role = this.auth.currentRole();
+    const isManager = role === 'ADMIN' || role === 'CHEF_DEPARTEMENT';
+    const generalItems: NavItem[] = [
+      { label: 'Tableau de bord', route: '/dashboard', icon: 'dashboard' },
+      { label: 'Accueil', route: '/', icon: 'home', exact: true },
+      { label: 'Actualités & Veille', route: '/actualites', icon: 'news' },
+      { label: 'Filières', route: '/filieres', icon: 'filieres' },
+    ];
+    if (!isManager) {
+      generalItems.push({ label: 'Contact', route: '/contact', icon: 'contact', exact: true });
+    }
     const list: NavSection[] = [
       {
         title: 'Général',
-        items: [
-          { label: 'Tableau de bord', route: '/dashboard', icon: 'dashboard' },
-          { label: 'Accueil', route: '/', icon: 'home', exact: true },
-          { label: 'Actualités & Veille', route: '/actualites', icon: 'news' },
-          { label: 'Filières', route: '/filieres', icon: 'filieres' },
-          { label: 'Contact', route: '/contact', icon: 'contact', exact: true }
-        ]
+        items: generalItems
       }
     ];
 

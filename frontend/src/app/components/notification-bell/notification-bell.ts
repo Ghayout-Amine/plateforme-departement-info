@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
 import { NotificationService } from '../../services/notification.service';
 
 // PGDI2026-106 : cloche de la Topbar avec badge des notifications non lues.
@@ -12,6 +13,7 @@ import { NotificationService } from '../../services/notification.service';
   styleUrl: './notification-bell.css',
 })
 export class NotificationBell implements OnInit, OnDestroy {
+  private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
 
@@ -29,11 +31,17 @@ export class NotificationBell implements OnInit, OnDestroy {
   );
 
   ngOnInit(): void {
-    this.notifications.refreshUnread();
-    this.timer = setInterval(() => this.notifications.refreshUnread(), NotificationBell.POLL_MS);
+    this.safeRefresh();
+    this.timer = setInterval(() => this.safeRefresh(), NotificationBell.POLL_MS);
     this.navSub = this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
-      .subscribe(() => this.notifications.refreshUnread());
+      .subscribe(() => this.safeRefresh());
+  }
+
+  private safeRefresh(): void {
+    if (this.auth.isLoggedIn()) {
+      this.notifications.refreshUnread();
+    }
   }
 
   ngOnDestroy(): void {
