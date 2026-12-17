@@ -75,11 +75,20 @@
 }
 
 .info-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #9b4c28;
+}
+
+.info-label svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .info-item strong {
@@ -196,6 +205,10 @@ textarea:focus {
 }
 
 .submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   align-self: flex-start;
   margin-top: 4px;
   padding: 11px 24px;
@@ -206,8 +219,14 @@ textarea:focus {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(36, 85, 214, 0.25);
+  box-shadow: 0 6px 16px rgba(155, 76, 40, 0.25);
   transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.submit-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .submit-btn:hover:not(:disabled) {

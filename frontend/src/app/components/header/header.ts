@@ -45,6 +45,8 @@ export class Header {
     return clean !== '/dashboard' && clean !== '/';
   });
 
+  readonly isLoginPage = computed(() => (this.currentUrl() || '/').split('?')[0] === '/login');
+
   readonly roleLabel = computed(() => {
     const role = this.auth.currentRole();
     return role ? (ROLE_LABELS[role] ?? role) : '';

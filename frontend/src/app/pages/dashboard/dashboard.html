@@ -1,10 +1,10 @@
 <section class="dash-page">
-  <header class="dash-hero">
+  <header class="dash-hero pgdi-geo-overlay">
     <div>
-      <span class="eyebrow">UMP · Faculté des Sciences d’Oujda · {{ roleBadge() }} · {{ todayLabel }}</span>
+      <span class="eyebrow">UMP · FSO OUJDA · {{ roleBadge() }} · {{ todayLabel }}</span>
       @if (auth.currentUser(); as user) {
         <h1>Bonjour, {{ user.firstName }} {{ user.lastName }}</h1>
-        <p>Voici l’activité récente et vos indicateurs clés du Département Informatique.</p>
+        <p>Département Informatique · Indicateurs clés et suivi académique.</p>
       } @else {
         <h1>Tableau de bord</h1>
         <p>Vue synthétique de la plateforme PGDI 2026.</p>
@@ -30,7 +30,40 @@
     <div class="kpi-grid">
       @for (kpi of kpis(); track kpi.label) {
         <a [routerLink]="kpi.route" class="kpi-card" [class]="'kpi-card ' + kpi.tone">
-          <span class="kpi-label">{{ kpi.label }}</span>
+          <div class="kpi-top">
+            <span class="kpi-label">{{ kpi.label }}</span>
+            <span class="kpi-icon-box" aria-hidden="true">
+              @switch (kpi.icon) {
+                @case ('students') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                }
+                @case ('teachers') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                }
+                @case ('stages') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                }
+                @case ('examens') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+                }
+                @case ('planning') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                }
+                @case ('resources') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                }
+                @case ('grades') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                }
+                @case ('modules') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+                }
+                @case ('absences') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                }
+              }
+            </span>
+          </div>
           <strong class="kpi-value">{{ kpi.value }}</strong>
           <span class="kpi-sub">{{ kpi.sub }}</span>
         </a>

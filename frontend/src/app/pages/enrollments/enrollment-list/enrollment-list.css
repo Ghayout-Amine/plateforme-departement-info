@@ -80,7 +80,7 @@
   font-size: 25px;
 }
 
-.stat-icon.blue { background: #ebf2f2; color: #2860d9; }
+.stat-icon.blue { background: #ebf2f2; color: #9b4c28; }
 .stat-icon.teal { background: #e4f8f5; color: #159b8a; }
 .stat-icon.violet { background: #f0eaff; color: #8253d6; }
 
@@ -139,8 +139,8 @@
 }
 
 .search-box:focus-within {
-  border-color: #4776e6;
-  box-shadow: 0 0 0 3px #4776e619;
+  border-color: #9b4c28;
+  box-shadow: 0 0 0 3px #9b4c2819;
 }
 
 .table-wrapper {
@@ -227,7 +227,7 @@ td {
   width: 29px;
   height: 29px;
   border: 3px solid #e5ebf5;
-  border-top-color: #285bd1;
+  border-top-color: #9b4c28;
   border-radius: 50%;
   animation: spin .8s linear infinite;
 }
@@ -278,8 +278,8 @@ td {
 
 .type-select:focus {
   outline: 0;
-  border-color: #4776e6;
-  box-shadow: 0 0 0 3px #4776e619;
+  border-color: #9b4c28;
+  box-shadow: 0 0 0 3px #9b4c2819;
 }
 
 .main-text {
@@ -290,8 +290,8 @@ td {
 .code-badge {
   padding: 5px 8px;
   border-radius: 5px;
-  background: #f0f4ff;
-  color: #315cc2;
+  background: #fdf3ee;
+  color: #9b4c28;
   font-weight: 650;
 }
 
@@ -334,7 +334,7 @@ td {
 .link-button {
   border: 0;
   background: none;
-  color: #2857c5;
+  color: #9b4c28;
   font: inherit;
   font-size: 12px;
   font-weight: 650;
@@ -393,8 +393,8 @@ td {
 .field select:focus,
 .row-select:focus {
   outline: 0;
-  border-color: #4776e6;
-  box-shadow: 0 0 0 3px #4776e619;
+  border-color: #9b4c28;
+  box-shadow: 0 0 0 3px #9b4c2819;
 }
 
 .field select:disabled {
@@ -425,7 +425,7 @@ td {
   padding: 11px 20px;
   border: 0;
   border-radius: 8px;
-  background: #2857c5;
+  background: #9b4c28;
   color: white;
   font: inherit;
   font-size: 12px;
@@ -472,8 +472,8 @@ td {
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  background: #e9efff;
-  color: #2857c5;
+  background: #fdf3ee;
+  color: #9b4c28;
   font-size: 12px;
   font-weight: 750;
 }

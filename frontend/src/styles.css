@@ -1,31 +1,42 @@
 /* PGDI2026-97 : Design System global unifié (variables, typographie, impression, scroll) */
 
 :root {
-  /* Charte officielle UMP · Faculté des Sciences d'Oujda (fso.ump.ma) */
-  --pgdi-navy: #1f2937;
-  --pgdi-navy-soft: #334155;
-  --pgdi-primary: #9b4c28;
-  --pgdi-primary-hover: #7d3b1d;
-  --pgdi-primary-soft: #fdf3ee;
-  --pgdi-gold: #5d8987;
-  --pgdi-gold-soft: #eef5f5;
-  --pgdi-teal: #5d8987;
-  --pgdi-bg: #f5f6f7;
-  --pgdi-surface: #ffffff;
-  --pgdi-surface-subtle: #f8f9fa;
-  --pgdi-border: #dce1e5;
-  --pgdi-text: #1f2937;
-  --pgdi-text-secondary: #52606d;
-  --pgdi-success: #0e5a36;
-  --pgdi-success-bg: #dcfce7;
-  --pgdi-warning: #9b4c28;
-  --pgdi-warning-bg: #fdf3ee;
-  --pgdi-danger: #b91c1c;
-  --pgdi-danger-bg: #fee2e2;
-  --pgdi-shadow-sm: 0 2px 10px rgba(31, 41, 55, 0.05);
-  --pgdi-shadow-md: 0 10px 28px rgba(31, 41, 55, 0.08);
+  /* Charte officielle UMP · Faculté des Sciences d'Oujda (FSO) */
+  --pgdi-navy: #172D45;
+  --pgdi-navy-soft: #223E5E;
+  --pgdi-petrol: #115956;
+  --pgdi-primary: #9B4C28;
+  --pgdi-primary-hover: #7D3B1D;
+  --pgdi-primary-soft: #FDF3EE;
+  --pgdi-copper: #A54C28;
+  --pgdi-gold: #5D8987;
+  --pgdi-gold-soft: #EEF5F5;
+  --pgdi-teal: #5D8987;
+  --pgdi-charcoal: #1F2937;
+  --pgdi-bg: #F4F6F8;
+  --pgdi-surface: #FFFFFF;
+  --pgdi-surface-subtle: #F8FAFC;
+  --pgdi-border: #E2E8F0;
+  --pgdi-text: #1F2937;
+  --pgdi-text-secondary: #64748B;
+  --pgdi-success: #0E5A36;
+  --pgdi-success-bg: #DCFCE7;
+  --pgdi-warning: #B45309;
+  --pgdi-warning-bg: #FEF3C7;
+  --pgdi-danger: #B91C1C;
+  --pgdi-danger-bg: #FEE2E2;
+
+  /* Typographie, rayons, ombres, espacements & transitions */
+  --pgdi-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pgdi-radius-sm: 10px;
   --pgdi-radius: 14px;
-  --pgdi-radius-sm: 9px;
+  --pgdi-radius-lg: 16px;
+  --pgdi-shadow-sm: 0 2px 8px rgba(23, 45, 69, 0.05);
+  --pgdi-shadow-md: 0 10px 26px rgba(23, 45, 69, 0.08);
+  --pgdi-shadow-lg: 0 18px 42px rgba(23, 45, 69, 0.14);
+  --pgdi-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pgdi-t-fast: 170ms;
+  --pgdi-t-base: 260ms;
 }
 
 *,
@@ -37,15 +48,17 @@
 html,
 body {
   height: 100%;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
   background-color: var(--pgdi-bg);
   color: var(--pgdi-text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  line-height: 1.5;
+  font-family: var(--pgdi-font);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 a {
@@ -83,12 +96,104 @@ textarea {
 @keyframes pgdiFadeUp {
   from {
     opacity: 0;
-    transform: translateY(26px) scale(0.97);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
+}
+
+@keyframes pgdiPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-main > *:not(router-outlet) {
+  animation: pgdiPageEnter var(--pgdi-t-base) var(--pgdi-ease) both;
+}
+
+/* Motif géométrique institutionnel discret (inspiré UMP / zellige marocain) */
+.pgdi-geo-overlay {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.14) 1px, transparent 0),
+    linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.03) 75%);
+  background-size: 24px 24px, 48px 48px;
+}
+
+/* Boutons & surfaces harmonisés réutilisables */
+.pgdi-card {
+  background: var(--pgdi-surface);
+  border: 1px solid var(--pgdi-border);
+  border-radius: var(--pgdi-radius-lg);
+  box-shadow: var(--pgdi-shadow-sm);
+}
+
+.pgdi-interactive-card {
+  transition: transform var(--pgdi-t-fast) var(--pgdi-ease), box-shadow var(--pgdi-t-fast) var(--pgdi-ease), border-color var(--pgdi-t-fast) ease;
+}
+
+.pgdi-interactive-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--pgdi-shadow-md);
+  border-color: rgba(155, 76, 40, 0.32);
+}
+
+/* Harmonisation globale des tableaux, formulaires et barres de recherche */
+.list-page table,
+.users-container table,
+.data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.list-page th,
+.users-container th,
+.data-table th {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pgdi-text-secondary);
+  background: var(--pgdi-surface-subtle);
+  border-bottom: 1px solid var(--pgdi-border);
+}
+
+.list-page tbody tr,
+.users-container tbody tr,
+.data-table tbody tr {
+  transition: background-color var(--pgdi-t-fast) ease;
+}
+
+.list-page tbody tr:hover,
+.users-container tbody tr:hover,
+.data-table tbody tr:hover {
+  background-color: #F8FAFC;
+}
+
+/* Scrollbar discrète */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
 }
 
 @keyframes pgdiFadeIn {

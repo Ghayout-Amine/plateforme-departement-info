@@ -39,11 +39,23 @@ import { hhmm, shortDate, today } from '../../utils/dates';
 
 type DashboardPole = 'all' | 'students' | 'teachers' | 'stages' | 'infra';
 
+type KpiIcon =
+  | 'students'
+  | 'teachers'
+  | 'stages'
+  | 'examens'
+  | 'planning'
+  | 'resources'
+  | 'grades'
+  | 'modules'
+  | 'absences';
+
 interface KpiCard {
   label: string;
   value: string;
   sub: string;
   tone: 'blue' | 'teal' | 'amber' | 'violet' | 'red' | 'green';
+  icon: KpiIcon;
   route: string;
 }
 
@@ -221,39 +233,50 @@ export class Dashboard implements OnInit {
     ];
   });
 
+  private plural(n: number, singular: string, pluralWord: string): string {
+    return `${n} ${n > 1 ? pluralWord : singular}`;
+  }
+
   readonly kpis = computed<KpiCard[]>(() => {
     const s = this.stats();
     if (this.isManager()) {
       const list = this.internships();
       const pending = list.filter(i => i.status === 'PENDING_VALIDATION').length;
       const activePfe = list.filter(i => i.status === 'IN_PROGRESS' || i.status === 'VALIDATED').length;
+      const enrollmentsCount = this.enrollments().length;
+      const filieresCount = s?.totalFilieres ?? this.filiereCountFromApi();
+      const unread = this.unreadContactsCount();
       return [
         {
           label: 'Étudiants',
           value: String(s?.totalEtudiants ?? '—'),
-          sub: `${this.enrollments().length} inscription(s) suivie(s)`,
+          sub: `${enrollmentsCount} ${enrollmentsCount > 1 ? 'inscriptions suivies' : 'inscription suivie'}`,
           tone: 'blue',
+          icon: 'students',
           route: '/students',
         },
         {
           label: 'Enseignants',
           value: String(s?.totalEnseignants ?? '—'),
-          sub: `${s?.totalFilieres ?? this.filiereCountFromApi()} filières · ${s?.totalModules ?? '—'} modules`,
+          sub: `${this.plural(filieresCount, 'filière', 'filières')} · ${s?.totalModules ?? '—'} modules`,
           tone: 'teal',
+          icon: 'teachers',
           route: '/teachers',
         },
         {
           label: 'Stages à valider',
           value: String(pending),
-          sub: `${activePfe} validé(s) ou en cours`,
+          sub: `${activePfe} ${activePfe > 1 ? 'validés ou en cours' : 'validé ou en cours'}`,
           tone: pending > 0 ? 'amber' : 'green',
+          icon: 'stages',
           route: '/stages/validation',
         },
         {
           label: 'Examens à venir',
           value: String(this.examens().length),
-          sub: `${this.activeRoomsCount()}/${this.totalRoomsCount()} salles actives · ${this.unreadContactsCount()} msg(s) non lu(s)`,
+          sub: `${this.activeRoomsCount()}/${this.totalRoomsCount()} salles actives · ${unread} ${unread > 1 ? 'msgs non lus' : 'msg non lu'}`,
           tone: 'violet',
+          icon: 'examens',
           route: '/examens',
         },
       ];
@@ -269,29 +292,35 @@ export class Dashboard implements OnInit {
         {
           label: 'Séances cette semaine',
           value: String(planned),
-          sub: `${this.sessions().length} créneau(x) au planning`,
+          sub: `${this.plural(this.sessions().length, 'créneau', 'créneaux')} au planning`,
           tone: 'blue',
+          icon: 'planning',
           route: '/emploi-du-temps',
         },
         {
           label: 'Stages & PFE encadrés',
           value: String(supervised.length),
-          sub: plannedDefenses > 0 ? `${plannedDefenses} soutenance(s) planifiée(s)` : 'Suivi des encadrements',
+          sub: plannedDefenses > 0
+            ? `${plannedDefenses} ${plannedDefenses > 1 ? 'soutenances planifiées' : 'soutenance planifiée'}`
+            : 'Suivi des encadrements',
           tone: 'teal',
+          icon: 'stages',
           route: '/stages/encadrements',
         },
         {
           label: 'Ressources publiées',
           value: String(publishedRes),
-          sub: `${this.teacherResources().length} support(s) déposé(s)`,
+          sub: `${this.teacherResources().length} ${this.teacherResources().length > 1 ? 'supports déposés' : 'support déposé'}`,
           tone: 'amber',
+          icon: 'resources',
           route: '/ressources',
         },
         {
           label: 'Examens à venir',
           value: String(this.examens().length),
-          sub: `${pinned} annonce(s) urgente(s) ou épinglée(s)`,
+          sub: `${pinned} ${pinned > 1 ? 'annonces urgentes ou épinglées' : 'annonce urgente ou épinglée'}`,
           tone: 'violet',
+          icon: 'examens',
           route: '/examens',
         },
       ];
@@ -302,8 +331,15 @@ export class Dashboard implements OnInit {
     const modules = rel?.modules ?? [];
     const validated = modules.filter(m => m.status === 'VALIDE').length;
     const comp = modules.filter(m => m.status === 'VALIDE_PAR_COMPENSATION').length;
-    const abs = this.absences();
-    const unjustified = abs.filter(a => !a.justified && a.status !== 'JUSTIFIED').length;
+    const att = this.studentAttendanceStats();
+    const unjLabel = this.plural(att.unjustified, 'non justifiée', 'non justifiées');
+    const absSub = att.unjustified > 0 && att.pending > 0
+      ? `${unjLabel} · ${att.pending} en attente`
+      : att.unjustified > 0
+        ? unjLabel
+        : att.pending > 0
+          ? `${att.pending} en attente de validation`
+          : 'Aucune absence non justifiée';
     const myInt = this.myInternships();
     const latestStage = myInt[0];
 
@@ -313,20 +349,23 @@ export class Dashboard implements OnInit {
         value: rel ? `${rel.semesterAverage.toFixed(2)}/20` : '—',
         sub: rel ? `${rel.decision}${rel.mention ? ' · ' + rel.mention : ''}` : 'Notes en attente de publication',
         tone: rel && rel.semesterAverage >= 10 ? 'green' : 'blue',
+        icon: 'grades',
         route: '/grades',
       },
       {
         label: 'Modules validés',
         value: modules.length ? `${validated + comp}/${modules.length}` : '—',
-        sub: comp > 0 ? `${comp} par compensation` : 'Relevé S3',
+        sub: comp > 0 ? `${comp} par compensation` : 'Relevé semestriel',
         tone: 'teal',
+        icon: 'modules',
         route: '/grades',
       },
       {
         label: 'Absences',
-        value: String(abs.length),
-        sub: unjustified > 0 ? `${unjustified} non justifiée(s)` : 'Aucune absence non justifiée',
-        tone: unjustified > 0 ? 'red' : 'green',
+        value: String(att.total),
+        sub: absSub,
+        tone: att.unjustified > 0 ? 'red' : att.pending > 0 ? 'amber' : 'green',
+        icon: 'absences',
         route: '/absences',
       },
       {
@@ -338,6 +377,7 @@ export class Dashboard implements OnInit {
             ? latestStage.companyName
             : 'Déclarer une convention',
         tone: latestStage?.status === 'REJECTED' ? 'amber' : 'violet',
+        icon: 'stages',
         route: '/stages',
       },
     ];
