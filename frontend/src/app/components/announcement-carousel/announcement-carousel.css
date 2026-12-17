@@ -2,21 +2,13 @@
 .carousel {
   position: relative;
   overflow: hidden;
+  border: 1px solid var(--pgdi-border);
+  border-left: 5px solid #9b4c28;
   border-radius: var(--pgdi-radius);
-  background: linear-gradient(120deg, var(--pgdi-navy) 0%, var(--pgdi-navy-soft) 55%, var(--pgdi-primary) 100%);
+  background: #ffffff;
   box-shadow: var(--pgdi-shadow-md);
-  color: var(--pgdi-surface);
-  animation: pgdiFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.carousel::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 -45%;
-  width: 32%;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
-  animation: pgdiSheen 6s ease-in-out infinite;
+  color: var(--pgdi-text);
+  animation: pgdiFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .track {
@@ -83,9 +75,10 @@
 
 .badge {
   padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid #dce1e5;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: #f3f5f6;
+  color: #334155;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -93,8 +86,8 @@
 
 .badge.une {
   border-color: transparent;
-  background: var(--pgdi-surface);
-  color: var(--pgdi-primary);
+  background: #9b4c28;
+  color: #ffffff;
 }
 
 .badge-urgent {
@@ -103,6 +96,7 @@
   gap: 6px;
   border-color: transparent;
   background: var(--pgdi-danger);
+  color: #ffffff;
 }
 
 .badge-urgent::before {
@@ -123,7 +117,7 @@
 
 .slide-text p {
   margin: 0 0 16px;
-  color: #d6e4ff;
+  color: #4b5563;
   font-size: 15px;
   line-height: 1.6;
 }
@@ -133,11 +127,11 @@
   align-items: center;
   gap: 18px;
   font-size: 13px;
-  color: #c7d7f5;
+  color: #64748b;
 }
 
 .more {
-  color: var(--pgdi-surface);
+  color: #9b4c28;
   font-weight: 700;
   text-decoration: none;
 }
@@ -160,11 +154,10 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid #cbd5e1;
   border-radius: 50%;
-  background: rgba(15, 35, 80, 0.35);
-  backdrop-filter: blur(6px);
-  color: var(--pgdi-surface);
+  background: #f8fafc;
+  color: #1f2937;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -177,8 +170,9 @@
 
 .nav:hover,
 .nav:focus-visible {
-  background: var(--pgdi-surface);
-  color: var(--pgdi-navy);
+  background: #9b4c28;
+  border-color: #9b4c28;
+  color: #ffffff;
   transform: scale(1.08);
 }
 
@@ -193,14 +187,14 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.4);
+  background: #cbd5e1;
   cursor: pointer;
   transition: width 0.3s ease, background 0.3s ease;
 }
 
 .dot.active {
   width: 26px;
-  background: var(--pgdi-surface);
+  background: #9b4c28;
 }
 
 .progress {
@@ -209,14 +203,14 @@
   right: 0;
   bottom: 0;
   height: 3px;
-  background: rgba(255, 255, 255, 0.15);
+  background: #eef2f3;
 }
 
 .progress span {
   display: block;
   width: 0;
   height: 100%;
-  background: var(--pgdi-surface);
+  background: #5d8987;
   transition: width 0.1s linear;
 }
 

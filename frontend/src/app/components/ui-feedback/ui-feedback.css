@@ -14,15 +14,15 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid #e2e8f2;
-  border-left: 4px solid #2455d6;
+  border: 1px solid var(--pgdi-border);
+  border-left: 4px solid var(--pgdi-primary);
   border-radius: 12px;
-  background: #ffffff;
-  color: #14264b;
+  background: var(--pgdi-surface);
+  color: var(--pgdi-text);
   font-size: 13px;
   font-weight: 550;
-  box-shadow: 0 12px 30px rgba(15, 35, 80, 0.14);
-  animation: pgdiToastIn 0.2s ease-out;
+  box-shadow: var(--pgdi-shadow-md);
+  animation: pgdiToastIn 0.22s var(--pgdi-ease);
 }
 
 .pgdi-toast.success {
@@ -38,7 +38,7 @@
   height: 8px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #2455d6;
+  background: #9b4c28;
 }
 
 .pgdi-toast.success .toast-dot {
@@ -68,7 +68,7 @@
 
 .toast-close:hover {
   background: #f1f5f9;
-  color: #14264b;
+  color: #1d2d2c;
 }
 
 .pgdi-modal-backdrop {
@@ -79,7 +79,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(15, 35, 80, 0.45);
+  background: rgba(23, 45, 69, 0.48);
   backdrop-filter: blur(4px);
 }
 
@@ -87,11 +87,11 @@
   width: 100%;
   max-width: 420px;
   padding: 24px;
-  border: 1px solid #e2e8f2;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 24px 60px rgba(15, 35, 80, 0.25);
-  animation: pgdiModalIn 0.18s ease-out;
+  border: 1px solid var(--pgdi-border);
+  border-radius: var(--pgdi-radius-lg);
+  background: var(--pgdi-surface);
+  box-shadow: var(--pgdi-shadow-lg);
+  animation: pgdiModalIn 0.24s var(--pgdi-ease);
 }
 
 .modal-icon {
@@ -101,8 +101,8 @@
   height: 42px;
   margin-bottom: 14px;
   border-radius: 12px;
-  background: #eaf1ff;
-  color: #2455d6;
+  background: #ebf2f2;
+  color: #9b4c28;
   font-size: 20px;
   font-weight: 800;
 }
@@ -114,7 +114,7 @@
 
 .pgdi-modal h3 {
   margin: 0 0 8px;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: 18px;
   font-weight: 700;
 }
@@ -154,12 +154,12 @@
 
 .btn-confirm {
   border: 0;
-  background: #2455d6;
+  background: #9b4c28;
   color: #ffffff;
 }
 
 .btn-confirm:hover {
-  background: #1a41ad;
+  background: #7d3b1d;
 }
 
 .btn-confirm.danger {

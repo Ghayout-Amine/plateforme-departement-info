@@ -1,4 +1,4 @@
-ï»¿:host {
+:host {
   display: block;
 }
 
@@ -18,7 +18,7 @@
 }
 
 .eyebrow {
-  color: #2563eb;
+  color: #9b4c28;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -26,7 +26,7 @@
 
 .page-heading h1 {
   margin: 9px 0;
-  color: #14264b;
+  color: #1d2d2c;
   font-size: clamp(25px, 3vw, 32px);
   font-weight: 750;
 }
@@ -44,12 +44,12 @@
   gap: 9px;
   padding: 12px 18px;
   border-radius: 9px;
-  background: #2455d6;
+  background: #9b4c28;
   color: white;
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
-  box-shadow: 0 5px 14px #2455d629;
+  box-shadow: 0 5px 14px #9b4c2829;
   transition: .2s;
 }
 
@@ -89,7 +89,7 @@
   font-size: 25px;
 }
 
-.stat-icon.blue { background: #eaf1ff; color: #2860d9; }
+.stat-icon.blue { background: #ebf2f2; color: #9b4c28; }
 .stat-icon.teal { background: #e4f8f5; color: #159b8a; }
 .stat-icon.violet { background: #f0eaff; color: #8253d6; }
 
@@ -110,7 +110,7 @@
   border: 1px solid #e9edf4;
   border-radius: 14px;
   background: white;
-  box-shadow: 0 5px 20px #1e3a8a08;
+  box-shadow: 0 5px 20px #1f293708;
 }
 
 .table-heading {
@@ -148,8 +148,8 @@
 }
 
 .search-box:focus-within {
-  border-color: #4776e6;
-  box-shadow: 0 0 0 3px #4776e619;
+  border-color: #9b4c28;
+  box-shadow: 0 0 0 3px #9b4c2819;
 }
 
 .table-wrapper {
@@ -203,8 +203,8 @@ tbody tr:hover {
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  background: #e9efff;
-  color: #2857c5;
+  background: #fdf3ee;
+  color: #9b4c28;
   font-size: 12px;
   font-weight: 750;
 }
@@ -228,8 +228,8 @@ tbody tr:hover {
 .student-number {
   padding: 5px 8px;
   border-radius: 5px;
-  background: #f0f4ff;
-  color: #315cc2;
+  background: #fdf3ee;
+  color: #9b4c28;
   font-weight: 650;
 }
 
@@ -299,7 +299,7 @@ tbody tr:hover {
   width: 29px;
   height: 29px;
   border: 3px solid #e5ebf5;
-  border-top-color: #285bd1;
+  border-top-color: #9b4c28;
   border-radius: 50%;
   animation: spin .8s linear infinite;
 }
@@ -313,7 +313,7 @@ tbody tr:hover {
   padding: 9px 15px;
   border: 0;
   border-radius: 7px;
-  background: #2455d6;
+  background: #9b4c28;
   color: white;
   cursor: pointer;
 }
@@ -331,7 +331,7 @@ tbody tr:hover {
   .search-box { width: auto; }
 }
 
-/* --- Ajouts spÃ©cifiques aux Ã©tudiants --- */
+/* --- Ajouts spécifiques aux étudiants --- */
 .table-footer {
   display: flex;
   justify-content: space-between;

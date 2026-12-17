@@ -1,4 +1,4 @@
-﻿.edit-page {
+.edit-page {
   max-width: 1050px;
   margin: 40px auto;
   padding: 0 22px;
@@ -8,7 +8,7 @@
 .back-link {
   display: inline-block;
   margin-bottom: 22px;
-  color: #2563eb;
+  color: #9b4c28;
   text-decoration: none;
   font-weight: 600;
 }
@@ -28,7 +28,7 @@
 }
 
 .eyebrow {
-  color: #2563eb;
+  color: #9b4c28;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -77,7 +77,7 @@ textarea {
 
 input:focus,
 textarea:focus {
-  border-color: #2563eb;
+  border-color: #9b4c28;
 }
 
 .bio-label {

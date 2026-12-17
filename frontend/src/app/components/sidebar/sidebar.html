@@ -5,11 +5,13 @@
   aria-label="Navigation principale">
   <div class="sidebar-brand">
     <a routerLink="/dashboard" class="brand-link" (click)="onNavigate()">
-      <span class="brand-mark">P</span>
+      <span class="brand-mark">
+        <img src="/assets/fso-logo.png" alt="Logo FSO Oujda" />
+      </span>
       @if (!collapsed()) {
         <span class="brand-text">
           <strong>PGDI 2026</strong>
-          <small>Département Info · UMP</small>
+          <small>Département Info · UMP FSO</small>
         </span>
       }
     </a>

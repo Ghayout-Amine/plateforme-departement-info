@@ -28,7 +28,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #9b4c28;
 }
 
 button:disabled {
@@ -50,10 +50,10 @@ button:disabled {
 .success { color: #067647; font-weight: 500; }
 .info-banner {
   background: #eff6ff;
-  color: #1e40af;
+  color: #7d3b1d;
   padding: 0.85rem 1rem;
   border-radius: 6px;
-  border-left: 4px solid #3b82f6;
+  border-left: 4px solid #9b4c28;
 }
 
 .result {
@@ -147,7 +147,7 @@ th {
 
 .status-VALIDE_PAR_COMPENSATION {
   background: #dbeafe;
-  color: #1e40af;
+  color: #7d3b1d;
 }
 
 .status-NON_VALIDE {

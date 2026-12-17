@@ -1,27 +1,30 @@
-<section class="hero">
+<section class="hero pgdi-geo-overlay">
   <div class="hero-inner">
     <span class="hero-pill">FACULTÉ DES SCIENCES D’OUJDA · UNIVERSITÉ MOHAMMED PREMIER</span>
     <h2>Département Informatique</h2>
-    <p class="slogan">Former les ingénieurs et les chercheurs de demain.</p>
+    <p class="slogan">Excellence académique, recherche scientifique et innovation numérique.</p>
     <p class="vision">
-      Notre vision : une formation d’excellence en informatique, ouverte sur la recherche et
-      sur les besoins du monde professionnel. Cette plateforme centralise la gestion des filières,
-      des modules, des enseignants, des examens, des stages PFE et des étudiants du département.
+      Portail unifié des filières, emplois du temps, examens, stages PFE et veille technologique.
     </p>
     <div class="actions">
-      <a class="btn btn-primary" routerLink="/filieres">Découvrir les filières</a>
-      <a class="btn btn-glass" routerLink="/actualites">Actualités &amp; Veille</a>
-      <a class="btn btn-secondary" routerLink="/contact">Nous contacter</a>
+      <a class="btn btn-primary" routerLink="/filieres">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        <span>Découvrir les filières</span>
+      </a>
+      <a class="btn btn-glass" routerLink="/actualites">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>
+        <span>Actualités &amp; Veille</span>
+      </a>
+      <a class="btn btn-secondary" routerLink="/contact">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        <span>Nous contacter</span>
+      </a>
     </div>
   </div>
 </section>
 
 <div class="flash-ribbon" aria-label="Informations département">
   <div class="flash-track">
-    <span>★ UMP · Faculté des Sciences d’Oujda</span>
-    <span>• Département Informatique — Portail PGDI 2026</span>
-    <span>• Veille scientifique en direct (arXiv, Dev.to, The Hacker News)</span>
-    <span>• Suivi des stages, conventions &amp; soutenances PFE</span>
     <span>★ UMP · Faculté des Sciences d’Oujda</span>
     <span>• Département Informatique — Portail PGDI 2026</span>
     <span>• Veille scientifique en direct (arXiv, Dev.to, The Hacker News)</span>
@@ -38,22 +41,42 @@
   </div>
   <div class="chiffres">
     <div class="chiffre">
-      <span class="chiffre-tag blue">Étudiants</span>
+      <div class="chiffre-head">
+        <span class="chiffre-tag blue">Étudiants</span>
+        <span class="chiffre-ico blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </span>
+      </div>
       <span class="valeur">{{ (animatedStats() ?? stats())?.totalEtudiants ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Inscrits au département</span>
     </div>
     <div class="chiffre">
-      <span class="chiffre-tag teal">Enseignants</span>
+      <div class="chiffre-head">
+        <span class="chiffre-tag teal">Enseignants</span>
+        <span class="chiffre-ico teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+      </div>
       <span class="valeur">{{ (animatedStats() ?? stats())?.totalEnseignants ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Corps professoral actif</span>
     </div>
     <div class="chiffre">
-      <span class="chiffre-tag indigo">Filières</span>
+      <div class="chiffre-head">
+        <span class="chiffre-tag indigo">Filières</span>
+        <span class="chiffre-ico indigo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        </span>
+      </div>
       <span class="valeur">{{ (animatedStats() ?? stats())?.totalFilieres ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Parcours accrédités</span>
     </div>
     <div class="chiffre">
-      <span class="chiffre-tag violet">Modules</span>
+      <div class="chiffre-head">
+        <span class="chiffre-tag violet">Modules</span>
+        <span class="chiffre-ico violet" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+        </span>
+      </div>
       <span class="valeur">{{ (animatedStats() ?? stats())?.totalModules ?? (statsError() ? '—' : '…') }}</span>
       <span class="libelle">Unités d’enseignement</span>
     </div>
@@ -95,51 +118,12 @@
   </div>
 </section>
 
-<!-- PGDI2026-102 (US56) : aperçu public des dernières offres de stage IT -->
-<section class="bloc">
-  <div class="bloc-head row">
-    <div>
-      <span class="eyebrow">STAGES &amp; PFE</span>
-      <h3>Dernières offres de stage en informatique</h3>
-    </div>
-    <a [routerLink]="auth.isLoggedIn() ? '/stages/offres' : '/login'" class="more-link">
-      {{ auth.isLoggedIn() ? 'Toutes les offres ↗' : 'Se connecter pour postuler ↗' }}
-    </a>
-  </div>
-
-  @if (offersLoading()) {
-    <div class="offres-grid" aria-busy="true">
-      @for (i of [1, 2, 3]; track i) { <div class="offre skeleton"></div> }
-    </div>
-  } @else if (offersError() || !offers().length) {
-    <p class="offres-empty">Les offres de stage sont momentanément indisponibles. Consultez-les depuis votre espace étudiant.</p>
-  } @else {
-    <div class="offres-grid">
-      @for (o of offers(); track o.id) {
-        <article class="offre">
-          <div class="offre-top">
-            <span class="offre-src" [class.demo]="isExample(o)">{{ isExample(o) ? 'Exemple' : o.source }}</span>
-            @if (relativeDate(o.postedDate); as when) { <time>{{ when }}</time> }
-          </div>
-          <h4>{{ o.title }}</h4>
-          <p class="offre-meta">{{ o.company || 'Entreprise non précisée' }}@if (o.location) { · {{ o.location }} }</p>
-          @if (o.snippet) { <p class="offre-snippet">{{ o.snippet }}</p> }
-        </article>
-      }
-    </div>
-    <p class="offres-note">
-      Offres récupérées automatiquement (Jooble, JSearch).
-      @if (!auth.isLoggedIn()) { <a routerLink="/login">Connectez-vous</a> pour voir les liens, les enregistrer en favoris et suivre vos candidatures. }
-    </p>
-  }
-</section>
-
-<!-- PGDI2026-99 : actualités dynamiques (annonces publiées par l'administration) -->
+<!-- PGDI2026-99 : actualités dynamiques prioritaires (annonces publiées par l'administration) -->
 <section class="bloc">
   <div class="bloc-head row">
     <div>
       <span class="eyebrow">LA VIE DU DÉPARTEMENT</span>
-      <h3>Actualités</h3>
+      <h3>Actualités &amp; Annonces officielles</h3>
     </div>
     <a routerLink="/actualites" class="more-link">Toutes les annonces &amp; veille ↗</a>
   </div>
@@ -175,5 +159,47 @@
         }
       </div>
     }
+  }
+</section>
+
+<!-- PGDI2026-102 (US56) : aperçu public des dernières offres de stage IT -->
+<section class="bloc">
+  <div class="bloc-head row">
+    <div>
+      <span class="eyebrow">STAGES &amp; PFE</span>
+      <h3>Dernières offres de stage en informatique</h3>
+    </div>
+    <a [routerLink]="auth.isLoggedIn() ? '/stages/offres' : '/login'" class="more-link">
+      {{ auth.isLoggedIn() ? 'Toutes les offres ↗' : 'Se connecter pour postuler ↗' }}
+    </a>
+  </div>
+
+  @if (offersLoading()) {
+    <div class="offres-grid" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) { <div class="offre skeleton"></div> }
+    </div>
+  } @else if (offersError() || !offers().length) {
+    <p class="offres-empty">Les offres de stage sont momentanément indisponibles. Consultez-les depuis votre espace étudiant.</p>
+  } @else {
+    <div class="offres-grid">
+      @for (o of offers(); track o.id) {
+        <article class="offre">
+          <div class="offre-top">
+            <span class="offre-src" [class.demo]="isExample(o)">{{ isExample(o) ? 'Exemple' : o.source }}</span>
+            @if (relativeDate(o.postedDate); as when) { <time>{{ when }}</time> }
+          </div>
+          <h4>{{ o.title }}</h4>
+          <p class="offre-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span>{{ o.company || 'Entreprise non précisée' }}@if (o.location) { · {{ o.location }} }</span>
+          </p>
+          @if (o.snippet) { <p class="offre-snippet">{{ o.snippet }}</p> }
+        </article>
+      }
+    </div>
+    <p class="offres-note">
+      Offres récupérées automatiquement (Jooble, JSearch).
+      @if (!auth.isLoggedIn()) { <a routerLink="/login">Connectez-vous</a> pour voir les liens, les enregistrer en favoris et suivre vos candidatures. }
+    </p>
   }
 </section>

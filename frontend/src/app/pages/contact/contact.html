@@ -14,15 +14,24 @@
 
       <div class="info-list">
         <div class="info-item">
-          <span class="info-label">Adresse</span>
+          <span class="info-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Adresse</span>
+          </span>
           <strong>BV Mohammed VI, BP 717 · 60000 Oujda</strong>
         </div>
         <div class="info-item">
-          <span class="info-label">Horaires d’accueil</span>
+          <span class="info-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Horaires d’accueil</span>
+          </span>
           <strong>Lundi au Vendredi · 08h30 – 16h30</strong>
         </div>
         <div class="info-item">
-          <span class="info-label">Plateforme</span>
+          <span class="info-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+            <span>Plateforme</span>
+          </span>
           <strong>PGDI 2026 · Suivi académique &amp; PFE</strong>
         </div>
       </div>
@@ -82,7 +91,11 @@
         }
 
         <button type="submit" class="submit-btn" [disabled]="loading()">
-          {{ loading() ? 'Envoi en cours…' : 'Envoyer le message' }}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m22 2-7 20-4-9-9-4Z" />
+            <path d="M22 2 11 13" />
+          </svg>
+          <span>{{ loading() ? 'Envoi en cours…' : 'Envoyer le message' }}</span>
         </button>
       </form>
     </div>

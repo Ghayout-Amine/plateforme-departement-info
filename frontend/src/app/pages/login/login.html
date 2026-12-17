@@ -1,16 +1,27 @@
 <section class="login-wrapper">
   <div class="login-shell">
-    <aside class="login-showcase">
+    <aside class="login-showcase pgdi-geo-overlay">
+      <div class="showcase-logo-wrap">
+        <img src="/assets/fso-logo.png" alt="Logo Faculté des Sciences d'Oujda" class="showcase-logo" />
+      </div>
       <span class="showcase-badge">UMP · FSO OUJDA</span>
       <h1>Portail PGDI 2026</h1>
       <p class="showcase-desc">
-        Accédez à l’espace unifié du Département Informatique : gestion académique,
-        emplois du temps, notes, stages PFE et veille technologique.
+        Espace numérique unifié du Département Informatique : suivi académique, notes, stages PFE et veille scientifique.
       </p>
       <ul class="showcase-points">
-        <li>Consultation des notes, moyennes et relevés PDF</li>
-        <li>Suivi des absences, justificatifs et examens</li>
-        <li>Déclaration de stages PFE et offres IT en ligne</li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>Notes, moyennes et relevés PDF</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+          <span>Emploi du temps, absences et examens</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Stages PFE, conventions et offres IT</span>
+        </li>
       </ul>
     </aside>
 
@@ -24,12 +35,18 @@
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="field">
           <label for="email">Adresse email</label>
-          <input
-            id="email"
-            type="email"
-            formControlName="email"
-            placeholder="prenom.nom@pgdi.test"
-            autocomplete="username" />
+          <div class="input-icon-wrap">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="prenom.nom@pgdi.test"
+              autocomplete="username" />
+          </div>
           @if (form.controls.email.touched && form.controls.email.invalid) {
             <small class="field-error">Entrez une adresse email valide.</small>
           }
@@ -37,7 +54,11 @@
 
         <div class="field">
           <label for="password">Mot de passe</label>
-          <div class="password-wrap">
+          <div class="password-wrap input-icon-wrap">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
             <input
               id="password"
               [type]="showPassword() ? 'text' : 'password'"
@@ -49,7 +70,19 @@
               class="toggle-pw"
               (click)="togglePassword()"
               [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
-              {{ showPassword() ? 'Masquer' : 'Afficher' }}
+              @if (showPassword()) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" y1="2" x2="22" y2="22" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              }
             </button>
           </div>
           @if (form.controls.password.touched && form.controls.password.invalid) {
@@ -62,7 +95,12 @@
         }
 
         <button type="submit" class="submit-btn" [disabled]="loading()">
-          {{ loading() ? 'Connexion en cours…' : 'Se connecter' }}
+          @if (loading()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span>Connexion en cours…</span>
+          } @else {
+            <span>Se connecter</span>
+          }
         </button>
       </form>
 
